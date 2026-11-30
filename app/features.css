@@ -5491,6 +5491,19 @@ a svg {
 .calc-result {
   overflow-x: auto;
 }
+/* A two-column result table must fit a phone: no 850px minimum, the figure stays visible on the right. */
+.calc-result .admin-table {
+  min-width: 0;
+  table-layout: auto;
+}
+.calc-result .admin-table td:first-child {
+  overflow-wrap: anywhere;
+}
+.calc-result .admin-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .job-footer {
   flex-wrap: wrap;
   gap: 8px 12px;
