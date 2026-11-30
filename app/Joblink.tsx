@@ -3565,7 +3565,7 @@ export default function Joblink() {
                               }}
                             />{" "}
                             CV-nin peşəkar məzmununu ətraflı analiz üçün{" "}
-                            {aiProvider}
+                            {aiProvider}{" "}
                             ilə paylaşmağa razıyam.
                           </label>
                         ) : (
