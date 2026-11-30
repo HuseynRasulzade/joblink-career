@@ -3,6 +3,10 @@
 set -euo pipefail
 RELEASE="${1:?release.tar.gz yolu lazımdır}"
 APP=/opt/jobmatch/app
+# Fayl yoxdursa və ya zədəlidirsə heç nəyi dayandırmırıq və silmirik (sayt işləməyə davam edir)
+[ -f "$RELEASE" ] || { echo "XƏTA: $RELEASE tapılmadı. Heç nə dəyişdirilmədi."; exit 1; }
+tar -tzf "$RELEASE" >/dev/null 2>&1 || { echo "XƏTA: $RELEASE zədəlidir (tam yüklənməyib?). Heç nə dəyişdirilmədi."; exit 1; }
+tar -tzf "$RELEASE" | grep -q 'dist/server/wrangler.json' || { echo "XƏTA: $RELEASE JobMatch release faylı deyil. Heç nə dəyişdirilmədi."; exit 1; }
 /opt/jobmatch/bin/backup.sh || true
 systemctl stop jobmatch
 rm -rf "$APP"/dist "$APP"/drizzle
