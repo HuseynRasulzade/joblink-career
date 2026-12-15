@@ -12,6 +12,7 @@ type Usage = { used: number; limit: number };
 type PlanMe = {
   enforced: boolean;
   paymentsOpen?: boolean;
+  bank?: string;
   aiTokens?: { window: number; month: number; windowTotal: number; monthTotal: number; windowResetAt: string; monthResetAt: string };
   provider: string;
   plans: Plan[];
@@ -127,6 +128,7 @@ export default function PackagesPage({ notify }: { notify: (message: string) => 
           ? "Paket limitləri aktivdir."
           : "Paket limitləri hələ aktiv deyil: hazırda bütün funksiyalardan limitsiz istifadə edə bilərsiniz. Aktivləşəndə aşağıdakı paketlər tətbiq olunacaq."}{" "}
         {data.provider === "mock" && "Ödəniş test rejimindədir, real vəsait tutulmur və real kart nömrəsi yazmamalısınız."}
+        {data.bank === "azericard" && " Ödəniş Azericard processing mərkəzi vasitəsilə bankın təhlükəsiz səhifəsində aparılır: kart məlumatları bu saytda yazılmır və saxlanmır."}
       </p>
 
       {data.aiTokens && (

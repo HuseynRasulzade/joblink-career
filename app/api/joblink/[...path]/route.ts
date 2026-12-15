@@ -171,6 +171,7 @@ import { handle_admin_05 } from "@/lib/api/handlers/admin-05";
 import { handle_admin_06 } from "@/lib/api/handlers/admin-06";
 import { handle_admin_07 } from "@/lib/api/handlers/admin-07";
 import { operatorOf } from "@/lib/platform-company";
+import { azericardConfig, verifyCallback } from "@/lib/azericard";
 
 async function route(request: Request) {
   const requestUrl = new URL(request.url);
@@ -184,6 +185,12 @@ async function route(request: Request) {
   await loadPackageOverrides(db);
   // The tax and insurance parameter sets the admin added (each with its own start day).
   await loadTaxParams(db);
+  // The buyer comes back from the bank's page (the bank posts the browser here): no session cookie travels with a cross-site POST, so this
+  // only sends the buyer to the page where the result is read with the cookie.
+  if ((request.method === "GET" || request.method === "POST") && path === "pay/azericard/return") {
+    const order = requestUrl.searchParams.get("order") || "";
+    return new Response(null, { status: 303, headers: { Location: /^[0-9a-f-]{36}$/i.test(order) ? `/?payment=${order}#packages` : "/#packages", "cache-control": "no-store" } });
+  }
   // Every set of rates with its day: the calculators of the page pick the one in force for their day.
   if (request.method === "GET" && path === "public/tax-params") {
     return Response.json({ sets: allTaxParams() }, { headers: { "Cache-Control": "public, max-age=60" } });
@@ -211,7 +218,8 @@ async function route(request: Request) {
     const r = await handle_admin_01({ path, request });
     if (r) return r;
   }
-  const [shared, user] = await Promise.all([sharedLists(db), optionalIdentity(request), loadPlatformCalendar(db)]);
+  const [shared, sessionUser] = await Promise.all([sharedLists(db), optionalIdentity(request), loadPlatformCalendar(db)]);
+  let user = sessionUser;
   const { customSkills, customCerts, customTitles } = shared;
   const customSkillLabels = customSkills.map((skill) => skill.label);
   setCustomCertifications(customCerts);
@@ -221,6 +229,20 @@ async function route(request: Request) {
     if (r) return r;
   }
   // The signed-in person; for a company team member, `id` below is the company.
+  // Azericard's callback comes from the bank, not from the buyer's browser: it carries no session. It is taken as the buyer of the order only
+  // when the bank's signature on it is valid (and the order exists); the handler then checks the amount again before the package starts.
+  if (!user && path === "pay/azericard/callback" && request.method === "POST") {
+    const cfg = azericardConfig(runtime());
+    if (!("error" in cfg)) {
+      const params: Record<string, string> = {};
+      (await request.clone().formData().catch(() => null))?.forEach((v, k) => { params[k] = String(v).slice(0, 500); });
+      const checked = await verifyCallback(cfg, params);
+      if (checked.ok) {
+        const row = await db.prepare("SELECT account_id FROM payment_orders WHERE provider='azericard' AND provider_ref=?").bind(checked.order).first<{ account_id: string }>();
+        if (row) user = row.account_id;
+      }
+    }
+  }
   if (!user) throw new HttpError(401, "Davam etmək üçün hesabınıza daxil olun.");
   const userId = user;
   let id = userId;
@@ -752,6 +774,8 @@ async function route(request: Request) {
     "plan/checkout/status",
     "pay/sandbox",
     "pay/sandbox/decide",
+    "pay/azericard/start",
+    "pay/azericard/callback",
     "plan/cancel",
     "plan/auto-renew",
     "plan/methods/add",

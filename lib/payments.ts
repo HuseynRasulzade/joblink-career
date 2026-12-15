@@ -1,6 +1,7 @@
 // Payment methods and the payment provider. Only a mock provider exists: it
 // charges nothing and keeps no card number. A real provider must tokenize the
 // card in the browser, so the number never reaches this server.
+import { AZERICARD_SPEC, bankOrderNumber } from "./azericard.ts";
 export type CardInput = { number: string; expMonth: number; expYear: number; holder?: string };
 export type CardInfo = { brand: string; last4: string; expMonth: number; expYear: number };
 
@@ -82,11 +83,22 @@ export const abbCheckout: HostedCheckout = {
   createCheckout: () => ({ error: "ABB ödəniş parametrləri hələ daxil edilməyib. Bankla müqavilə bağlandıqdan sonra (merchant, terminal, açar, ünvan) qoşulacaq." }),
   verifyCallback: () => ({ orderId: "", paid: false, providerRef: "", error: "ABB parametrləri daxil edilməyib." }),
 };
+// Azericard (the ABB e-commerce processing centre): the buyer is sent to a page of the site that posts the signed form to the bank
+// (see lib/azericard.ts). It stays closed until the bank's rules in AZERICARD_SPEC were confirmed against the official document.
+export const azericardCheckout: HostedCheckout = {
+  name: "azericard",
+  createCheckout: ({ orderId, origin }) =>
+    AZERICARD_SPEC.confirmed
+      ? { url: `${origin}/api/joblink/pay/azericard/start?order=${encodeURIComponent(orderId)}`, providerRef: bankOrderNumber() }
+      : { error: "Azericard ödənişi hələ aktiv deyil: bankın texniki sənədi ilə uyğunluq təsdiqlənməyib." },
+  // The callback is verified in the handler (it needs the keys of the environment): see handlePay in lib/api/handlers/plan-02.ts.
+  verifyCallback: () => ({ orderId: "", paid: false, providerRef: "", error: "Azericard geri çağırışı ayrıca yoxlanılır." }),
+};
 export function checkoutFor(name: string | undefined): HostedCheckout {
-  return name === "abb" ? abbCheckout : sandboxCheckout;
+  return name === "azericard" ? azericardCheckout : name === "abb" ? abbCheckout : sandboxCheckout;
 }
 // Payment is open only when a bank is chosen on purpose: «abb» (the real one) or «sandbox»/«mock» (a test setup).
-export const paymentsOpen = (name: string | undefined) => name === "abb" || name === "sandbox" || name === "mock";
+export const paymentsOpen = (name: string | undefined) => name === "azericard" || name === "abb" || name === "sandbox" || name === "mock";
 export function providerFor(name: string | undefined): PaymentProvider | null {
   // Without PAYMENT_PROVIDER there is no payment at all: the test provider is only for a test setup that asks for it on purpose,
   // otherwise a paid package would be free.

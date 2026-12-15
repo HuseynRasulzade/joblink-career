@@ -73,6 +73,13 @@ export function runtime() {
     // "1" refuses administrator sign-in until the account has two-step sign-in set up.
     ADMIN_2FA_REQUIRED?: string;
     PAYMENT_PROVIDER?: string;
+    // Azericard (ABB) e-commerce: gateway address, terminal, our PKCS#8 private key and the bank's public key (see docs/AZERICARD.md).
+    AZERICARD_GATEWAY_URL?: string;
+    AZERICARD_TERMINAL?: string;
+    AZERICARD_MERCH_NAME?: string;
+    AZERICARD_MERCH_URL?: string;
+    AZERICARD_PRIVATE_KEY?: string;
+    AZERICARD_BANK_PUBLIC_KEY?: string;
     PLATFORM_LEGAL_NAME?: string;
     PLATFORM_VOEN?: string;
     PLATFORM_ADDRESS?: string;

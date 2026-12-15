@@ -454,6 +454,7 @@ export async function handle_interviews_01(c: Pick<RouteCtx, "billingEnforced" |
     const tokenLimits = { window: plan.limits.aiTokensWindow, month: plan.limits.aiTokensMonth };
     return ok({
       paymentsOpen: paymentsOpen(runtime().PAYMENT_PROVIDER),
+      bank: runtime().PAYMENT_PROVIDER === "azericard" ? "azericard" : "",
       aiTokens: {
         ...tokensLeft(tokenLimits, tokensUsed),
         windowTotal: tokenLimits.window,

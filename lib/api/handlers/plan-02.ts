@@ -8,6 +8,7 @@ import { UNIVERSAL_CV_PARSER_PROMPT, profileFieldsFromUniversalCv } from "@/lib/
 import { addUsage, quota, syncSubscription } from "@/lib/plan-service";
 import { azn as aznCents, planById } from "@/lib/plans";
 import { checkoutFor, paymentsOpen } from "@/lib/payments";
+import { autoPostPage, azericardAmount, azericardConfig, buildRequest, verifyCallback } from "@/lib/azericard";
 import { cleanCvText } from "@/lib/cv-text";
 import { quiet } from "@/lib/quiet";
 import { rateJobs, readMatching } from "@/lib/api-matching";
@@ -65,6 +66,45 @@ export async function handle_plan_02(c: Pick<RouteCtx, "accountRole" | "activate
 <form method="post" action="/api/joblink/pay/sandbox/decide"><input type="hidden" name="order" value="${esc(order.id)}">
 <button class="ok" name="result" value="paid">Ödənişi təsdiqlə</button><button class="no" name="result" value="declined">Bank ödənişi rədd etsin</button><button class="no" name="result" value="cancelled">Ləğv et və geri qayıt</button></form></main></body></html>`;
     return new Response(page, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  }
+  // Azericard: the buyer's browser gets a page that posts the signed form to the bank.
+  if (request.method === "GET" && path === "pay/azericard/start") {
+    const order = await payOrder(str(requestUrl.searchParams.get("order"), 100));
+    if (!order || order.account_id !== id || order.provider !== "azericard" || order.status !== "created") throw new HttpError(404, "Sifariş tapılmadı.");
+    const cfg = azericardConfig(runtime());
+    if ("error" in cfg) throw new HttpError(503, cfg.error);
+    const plan = planById(order.plan_id);
+    const orderRow = await db.prepare("SELECT provider_ref FROM payment_orders WHERE id=?").bind(order.id).first<{ provider_ref: string }>();
+    const email = await db.prepare("SELECT email FROM password_accounts WHERE user_id=?").bind(id).first<{ email: string }>().catch(() => null);
+    const origin = new URL(request.url).origin;
+    const form = await buildRequest(cfg, {
+      order: orderRow?.provider_ref || "",
+      amountCents: order.amount_cents,
+      currency: "AZN",
+      description: `JobMatch ${plan?.name || "paket"}`,
+      email: email?.email || "",
+      backref: `${origin}/api/joblink/pay/azericard/return?order=${encodeURIComponent(order.id)}`,
+    });
+    return new Response(autoPostPage(form), { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  }
+  // Azericard calls this address with the result (POST). It is accepted only with the bank's valid signature (route.ts checks it before
+  // the request is treated as the buyer's), and the amount and the order must match what the site asked for.
+  if (request.method === "POST" && path === "pay/azericard/callback") {
+    const cfg = azericardConfig(runtime());
+    if ("error" in cfg) throw new HttpError(503, cfg.error);
+    const form = await request.formData().catch(() => null);
+    const params: Record<string, string> = {};
+    form?.forEach((v, k) => { params[k] = String(v).slice(0, 500); });
+    const result = await verifyCallback(cfg, params);
+    if (!result.ok) throw new HttpError(400, result.error);
+    const row = await db.prepare("SELECT id FROM payment_orders WHERE provider='azericard' AND provider_ref=?").bind(result.order).first<{ id: string }>();
+    const order = row ? await payOrder(row.id) : null;
+    if (!order || order.account_id !== id) throw new HttpError(404, "Sifariş tapılmadı.");
+    if (order.status === "created") {
+      if (result.paid && result.amount === azericardAmount(order.amount_cents)) await activatePaidOrder(order, result.rrn || `azericard_${result.order}`);
+      else await db.prepare("UPDATE payment_orders SET status='declined',updated=? WHERE id=?").bind(new Date().toISOString(), order.id).run();
+    }
+    return ok({ ok: true });
   }
   if (request.method === "POST" && path === "pay/sandbox/decide") {
     const form = await request.formData().catch(() => { throw new HttpError(400, "Sorğu forması düzgün deyil."); });
