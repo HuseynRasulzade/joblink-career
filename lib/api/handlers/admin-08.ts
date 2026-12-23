@@ -5,6 +5,7 @@ import { PLANS } from "@/lib/plans";
 import { DEFAULT_TAX_PARAMS, allTaxParams, normalizeTaxParams, taxParamsFor } from "@/lib/salary";
 import { MAX_TAX_SETS, loadTaxParams, parseTaxSets, saveTaxParams, TAX_SETS_KEY } from "@/lib/tax-params-store";
 import { HttpError, jsonBody, runtime, str } from "@/lib/server";
+import { azericardConfig, buildReversal } from "@/lib/azericard";
 import { ok } from "@/lib/api/shared";
 import type { RouteCtx } from "@/lib/api/ctx";
 
@@ -29,6 +30,31 @@ const num = (v: unknown) => Number(v) || 0;
 
 export async function handle_admin_08(c: Pick<RouteCtx, "db" | "id" | "path" | "request">): Promise<Response | undefined> {
   const { db, id, path, request } = c;
+
+  // ---- Azericard reversal (the bank's test scenario "Reversal"): the admin asks the bank to return a paid card payment ----
+  if (path === "admin/pay/azericard/reverse" && request.method === "POST") {
+    const body = await jsonBody(request);
+    const cfg = azericardConfig(runtime());
+    if ("error" in cfg) throw new HttpError(503, cfg.error);
+    const order = await db
+      .prepare("SELECT id,amount_cents,status,provider_ref,rrn,int_ref FROM payment_orders WHERE id=? AND provider='azericard'")
+      .bind(str(body.orderId, 100))
+      .first<{ id: string; amount_cents: number; status: string; provider_ref: string; rrn: string; int_ref: string }>();
+    if (!order) throw new HttpError(404, "Sifariş tapılmadı.");
+    if (order.status !== "paid") throw new HttpError(409, "Yalnız ödənilmiş sifariş geri qaytarıla bilər.");
+    if (!order.rrn || !order.int_ref) throw new HttpError(409, "Bu ödənişdə bankın RRN və INT_REF məlumatı saxlanmayıb.");
+    const form = await buildReversal(cfg, { order: order.provider_ref, amountCents: order.amount_cents, currency: "AZN", rrn: order.rrn, intRef: order.int_ref });
+    const response = await fetch(form.action, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form.fields) });
+    const text = (await response.text()).slice(0, 2000);
+    const at = new Date().toISOString();
+    await db
+      .prepare("INSERT INTO admin_audit_logs(id,admin_id,action,entity_type,entity_id,details,created) VALUES(?,?,?,?,?,?,?)")
+      .bind(crypto.randomUUID(), id, "azericard-reversal", "payment_order", order.id, JSON.stringify({ http: response.status }), at)
+      .run()
+      .catch(() => undefined);
+    // The bank's answer format is not in the samples: it is returned as it came, and the order stays "paid" until the admin has read it.
+    return ok({ orderId: order.id, http: response.status, bankAnswer: text });
+  }
 
   // ---- notice for everybody (a strip above the panels) ----
   if (path === "admin/notice") {

@@ -1,73 +1,60 @@
 # Azericard (ABB) kartla ödəniş: qoşulma qaydası
 
-Azericard processing mərkəzi (ABB bankı üçün) saytın elektron kommersiya sisteminə inteqrasiyası üçün aşağıdakıları tələb etdi:
-**Callback URL** və **RSA public key (2048)**. Kod hazırdır, amma bankın texniki sənədi ilə uyğunluq təsdiqlənməyənədək **bağlıdır**.
+Bank (ABB / Azericard) test konfiqurasiyasını və nümunə skriptlərini göndərdi (2026-12-22). Kod həmin nümunələrə görə yazılıb və testlərdə
+bankın öz Java nümunəsindəki imza sətri ilə üst-üstə düşür.
 
-## 1. Bankın istədiyi iki məlumat
+## Bankın verdikləri
+- Test gateway: `https://testmpi.3dsecure.az/cgi-bin/cgi_link`
+- Terminal (həm standart e-comm, həm Apple Pay / Google Pay): `17204971`
+- Bankın public key-i (callback imzasını yoxlamaq üçün): `test_config_integration.txt` faylında.
+- Callback **server-to-server** göndərilir və bankın öz tərəfində statik ayarlanır (BACKREF ilə yox).
 
-**Callback URL** (bank ödənişin nəticəsini bura POST edir):
+## Saytın ünvanları (bankın tərəfində qeydiyyatdan keçməlidir)
+- Callback (POST): `https://jobmatch.az/api/joblink/pay/azericard/callback`
+- BACKREF (müştərinin brauzeri qayıdır): `https://jobmatch.az/api/joblink/pay/azericard/return?order=<sifariş>`
 
+## Serverdə `/etc/jobmatch/env` içinə yazılacaq sətirlər
 ```
-https://jobmatch.az/api/joblink/pay/azericard/callback
+PAYMENT_PROVIDER=azericard
+AZERICARD_GATEWAY_URL=https://testmpi.3dsecure.az/cgi-bin/cgi_link
+AZERICARD_TERMINAL=17204971
+AZERICARD_MERCH_NAME=JobMatch
+AZERICARD_MERCH_URL=https://jobmatch.az
+AZERICARD_PRIVATE_KEY=<bizim private key (PKCS#8), bir sətirdə, sətir keçidləri \n ilə>
+AZERICARD_BANK_PUBLIC_KEY=<bankın public key-i, bir sətirdə, \n ilə>
 ```
+Açarı bir sətrə çevirmək: `awk 'NF {printf "%s\\n", $0}' faylın_adı.pem`. Sonra `systemctl restart jobmatch`.
 
-- Protokol: **https**, standart port (443). http istifadə edilmir.
-- Alıcının brauzeri bankdan bu ünvana qayıdır (BACKREF): `https://jobmatch.az/api/joblink/pay/azericard/return?order=<sifariş>`. Bank bu ünvanı sorğuda alır, ayrıca tələb etməsə də eyni domendə olduğunu bildirin.
-
-**RSA public key 2048:**
-
+`AZERICARD_PRIVATE_KEY` **bankа göndərdiyiniz public key-ə uyğun gələn** private key olmalıdır. Uyğunluğu yoxlamaq:
 ```
-bash scripts/azericard-keys.sh
+openssl pkey -in private.pem -pubout
 ```
+Çıxış banka göndərdiyiniz public key ilə eyni olmalıdır.
 
-Skript `azericard-keys/private.pem` (gizli, 600) və `azericard-keys/public.pem` yaradır. Bankа **yalnız public.pem**-in mətni göndərilir. Private key heç yerə göndərilmir və repoya əlavə edilmir (`azericard-keys/` qovluğunu `.gitignore`-a əlavə edin).
+## Sorğu (bankın nümunəsinə görə)
+Forma sahələri: AMOUNT, CURRENCY, ORDER, DESC (yalnız latın hərfləri), MERCH_NAME, MERCH_URL, TERMINAL, EMAIL, TRTYPE=1, COUNTRY=AZ,
+MERCH_GMT=+4, TIMESTAMP (UTC), NONCE, BACKREF, LANG, M_INFO (brauzer məlumatı, base64), P_SIGN.
 
-## 2. Sayt tərəfində parametrlər
+`P_SIGN` = hex( RSA-SHA256( len+AMOUNT, len+CURRENCY, len+TERMINAL, len+TRTYPE, len+TIMESTAMP, len+NONCE, len+MERCH_URL ) ).
+BACKREF imzaya **daxil deyil**.
 
-Bank test məlumatlarını (gateway ünvanı, terminal, bankın public key-i) verəndən sonra:
+## Callback
+Bankın callback-də hansı sahələri imzaladığı nümunələrdə yoxdur. `lib/azericard.ts` içində `callbackSignCandidates` mümkün sıraları
+sınayır; callback yalnız bankın **düzgün RSA imzası** olduqda qəbul edilir (saxta callback keçə bilməz). İlk test ödənişindən sonra:
+- qəbul olunubsa, `matched` nömrəsinə uyğun siyahını saxlayıb qalanlarını silin;
+- qəbul olunmayıbsa, server jurnalında (`journalctl -u jobmatch -n 50`) `Azericard callback not accepted … fields: …` sətrinə baxın: orada
+  bankın göndərdiyi sahə adları var. Onları göndərin, düzgün sıranı yazarıq.
 
-| Dəyişən | Nədir |
-|---|---|
-| `PAYMENT_PROVIDER` | `azericard` |
-| `AZERICARD_GATEWAY_URL` | bankın ödəniş ünvanı (https) |
-| `AZERICARD_TERMINAL` | terminal nömrəsi |
-| `AZERICARD_MERCH_NAME` | mağaza adı (boşdursa `JobMatch`) |
-| `AZERICARD_MERCH_URL` | `https://jobmatch.az` |
-| `AZERICARD_PRIVATE_KEY` | **secret**: `private.pem` (PKCS#8). `npx wrangler secret put AZERICARD_PRIVATE_KEY < azericard-keys/private.pem` |
-| `AZERICARD_BANK_PUBLIC_KEY` | bankın callback imzasını yoxlamaq üçün public key (SPKI, `BEGIN PUBLIC KEY`) |
+## Bankın test ssenariləri
+1. **Adi e-comm ödəniş:** "Paketlər" → "Bank səhifəsində ödə" → bankın test kartı (kartlar: https://developer.azericard.com/#testing).
+2. **Reversal (geri qaytarma):** admin hesabı ilə, brauzer konsolunda (admin kimi daxil olmuş səhifədə):
+   ```js
+   fetch("/api/joblink/admin/pay/azericard/reverse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({orderId:"<sifariş id>"})}).then(r=>r.json()).then(console.log)
+   ```
+   Cavabda bankın cavabı (`bankAnswer`) qaytarılır. Sifariş id-ni ödənişdən sonrakı `?payment=<id>` ünvanında və ya bazada görmək olar.
+3. **Google Pay (PAN only)** və 4. **Apple Pay (real kart):** bankın öz ödəniş səhifəsində olur, saytda əlavə iş yoxdur.
 
-Açarlar bir sətirdə `\n` ilə də yazıla bilər.
-
-## 3. Bankın sənədi ilə yoxlanmalı olanlar (qapı)
-
-`developer.azericard.com` bot yoxlaması arxasındadır və kod yazılanda oxunmadı. Ona görə `lib/azericard.ts` içindəki
-`AZERICARD_SPEC` **təsdiqlənməyib** (`confirmed: false`) və bu halda alıcı bankın səhifəsinə **göndərilmir**, callback qəbul edilmir.
-
-Sənədlə tutuşdurun və lazım olsa düzəldin:
-
-1. **Sorğu sahələri** (AMOUNT, CURRENCY, ORDER, DESC, MERCH_NAME, MERCH_URL, TERMINAL, EMAIL, TRTYPE, COUNTRY, MERCH_GMT, TIMESTAMP, NONCE, BACKREF, LANG) və adları.
-2. **Sorğu imzası** (`P_SIGN`): hansı sahələr, hansı sıra ilə, uzunluq+dəyər formatı, SHA-256 ilə RSA PKCS#1 v1.5 və hex çıxışı (`requestSignFields`).
-3. **ORDER formatı** (burada 17 rəqəmli nömrə), **AMOUNT** (`3.54`), **TIMESTAMP** (UTC `YYYYMMDDHHMMSS`), **NONCE** uzunluğu.
-4. **Callback sahələri**, imzalanan sahələrin sırası (`callbackSignFields`), "ödənildi" şərti (`ACTION` və `RC`).
-5. Gateway ünvanları (test və real), test kartları.
-
-Hamısı uyğundursa `AZERICARD_SPEC.confirmed = true` edin, `npm test` işlədin, sonra test mühitində bütün axını yoxlayın.
-
-## 4. Sınaq
-
-1. `PAYMENT_PROVIDER=azericard` və test parametrləri ilə “Paketlər” → “Bank səhifəsində ödə”.
-2. Bankın test kartı ilə uğurlu və uğursuz ödəniş.
-3. Ödənişdən sonra paket aktivləşir, "Ödənişlər" siyahısında görünür, müqavilə yaranır.
-4. Callback-i təkrar göndərin: paket ikinci dəfə aktivləşməməlidir (sifariş yalnız `created` halındaykən işlənir).
-5. Məbləği dəyişdirilmiş callback rədd edilməlidir.
-
-## 5. Təhlükəsizlik
-
-- Kartın nömrəsi saytda və serverdə **yazılmır və saxlanmır**: alıcı bankın səhifəsində yazır.
-- Callback yalnız bankın **imzası düzgün olanda** alıcının sifarişi kimi qəbul edilir; sonra məbləğ və sifariş nömrəsi saytda saxlanan sifarişlə tutuşdurulur.
-- Private key yalnız secret saxlanışında (Cloudflare secret) durur.
-- Avtomatik yenilənmə (kartın tokenlə təkrar çıxılması) bu inteqrasiyaya daxil deyil: bank səhifəsindən ödənişdə `autoRenew` söndürülüb. Bankdan rekurrent ödəniş və token icazəsi ayrıca soruşulmalıdır.
-
-## 6. Bank məktubuna cavab (reply all)
-
-Bax: `docs/AZERICARD_REPLY.md`.
+## Təhlükəsizlik
+- Kartın nömrəsi saytda və serverdə **yazılmır və saxlanmır**.
+- Private key yalnız serverin `env` faylında durur (fayl `640`, `root:jobmatch`). Heç yerə göndərilmir.
+- Avtomatik yenilənmə (tokenlə təkrar çıxma) bu inteqrasiyaya daxil deyil.

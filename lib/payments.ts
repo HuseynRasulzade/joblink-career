@@ -1,7 +1,7 @@
 // Payment methods and the payment provider. Only a mock provider exists: it
 // charges nothing and keeps no card number. A real provider must tokenize the
 // card in the browser, so the number never reaches this server.
-import { AZERICARD_SPEC, bankOrderNumber } from "./azericard.ts";
+import { bankOrderNumber } from "./azericard.ts";
 export type CardInput = { number: string; expMonth: number; expYear: number; holder?: string };
 export type CardInfo = { brand: string; last4: string; expMonth: number; expYear: number };
 
@@ -84,13 +84,10 @@ export const abbCheckout: HostedCheckout = {
   verifyCallback: () => ({ orderId: "", paid: false, providerRef: "", error: "ABB parametrləri daxil edilməyib." }),
 };
 // Azericard (the ABB e-commerce processing centre): the buyer is sent to a page of the site that posts the signed form to the bank
-// (see lib/azericard.ts). It stays closed until the bank's rules in AZERICARD_SPEC were confirmed against the official document.
+// (see lib/azericard.ts; the request follows the bank's own sample scripts).
 export const azericardCheckout: HostedCheckout = {
   name: "azericard",
-  createCheckout: ({ orderId, origin }) =>
-    AZERICARD_SPEC.confirmed
-      ? { url: `${origin}/api/joblink/pay/azericard/start?order=${encodeURIComponent(orderId)}`, providerRef: bankOrderNumber() }
-      : { error: "Azericard ödənişi hələ aktiv deyil: bankın texniki sənədi ilə uyğunluq təsdiqlənməyib." },
+  createCheckout: ({ orderId, origin }) => ({ url: `${origin}/api/joblink/pay/azericard/start?order=${encodeURIComponent(orderId)}`, providerRef: bankOrderNumber() }),
   // The callback is verified in the handler (it needs the keys of the environment): see handlePay in lib/api/handlers/plan-02.ts.
   verifyCallback: () => ({ orderId: "", paid: false, providerRef: "", error: "Azericard geri çağırışı ayrıca yoxlanılır." }),
 };
