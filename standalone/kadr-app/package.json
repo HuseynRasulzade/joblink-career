@@ -1,0 +1,11 @@
+{
+  "name": "kadr-app",
+  "version": "1.0.0",
+  "description": "Kadr: JobMatch-ın Kadr (HR) bölməsi ayrıca masaüstü proqram kimi",
+  "main": "main.cjs",
+  "private": true,
+  "dependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^39.8.10"
+  }
+}

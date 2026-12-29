@@ -49,3 +49,8 @@ export const inModule = (id: string, mode: HrModule) => {
 
 // Sections kept in the code but not shown in the menu for now (to be developed later).
 export const HIDDEN_HR_PAGES = new Set<string>(["hr-group"]);
+
+// The stand-alone "Kadr" desktop program: the same Kadr (HR) section of JobMatch, with no hiring, packages or payments.
+// Switched on by NEXT_PUBLIC_KADR_APP=1 when the site is started by that program; the online site never sets it.
+export const KADR_APP = process.env.NEXT_PUBLIC_KADR_APP === "1";
+export const KADR_APP_HIDDEN = new Set<string>(["hr-packages", "hr-billing", "hr-support", "hr-proposals", "hr-messages"]);

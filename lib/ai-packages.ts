@@ -37,6 +37,7 @@ export const HR_MODULE_REQUIRED_FROM = "2026-11-19T00:00:00.000Z";
 // A bought module lasts 30 days (`hr_until`, empty = no end, for older rows); the admin can also give it for any number of days.
 export const HR_MODULE_DAYS = 30;
 export const hrModuleOpen = (companyCreated: string, hrModule: boolean, hrUntil?: string | null, now: string = new Date().toISOString()) =>
+  process.env.NEXT_PUBLIC_KADR_APP === "1" ||
   (hrModule && (!hrUntil || hrUntil > now)) || !companyCreated || companyCreated < HR_MODULE_REQUIRED_FROM;
 // The end of the module after buying or renewing: from today, or from the current end when it is still in the future.
 export const hrUntilAfter = (days: number, currentUntil?: string | null, now: string = new Date().toISOString()) => {

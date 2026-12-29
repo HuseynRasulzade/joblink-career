@@ -49,3 +49,5 @@ azericard-keys/
 
 # built release archives
 /release/
+/standalone/kadr-app/node_modules/
+/standalone/kadr-app/.build/

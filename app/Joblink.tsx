@@ -133,7 +133,7 @@ import dynamic from "next/dynamic";
 
 import WorkplacePage from "./WorkplacePage";
 import PayrollPage from "./PayrollPage";
-import { HIDDEN_HR_PAGES, HR_MODULES, inModule, moduleOf, type HrModule } from "@/lib/hr-modules";
+import { HIDDEN_HR_PAGES, HR_MODULES, KADR_APP, KADR_APP_HIDDEN, inModule, moduleOf, type HrModule } from "@/lib/hr-modules";
 import PeopleOps from "./PeopleOps";
 import AtsAnalytics from "./AtsAnalytics";
 import GuidePage from "./GuidePage";
@@ -386,7 +386,7 @@ const sharedVacancy = () => typeof window !== "undefined" && !!new URLSearchPara
 export default function Joblink() {
   const [page, setPage] = useState("overview");
   // The employer panel shows one of its two programs at a time: recruitment or HR operations.
-  const [hrMode, setHrMode] = useState<HrModule>("recruit");
+  const [hrMode, setHrMode] = useState<HrModule>(KADR_APP ? "ops" : "recruit");
   // Headings of the HR menu the person has closed (remembered in this browser).
   const [closedGroups, setClosedGroups] = useState<string[]>(() => {
     try { return JSON.parse(window.localStorage.getItem("joblink.closedNav") || "[]") as string[]; } catch { return []; }
@@ -547,6 +547,7 @@ export default function Joblink() {
   }, [companyMe, page, hr]);
   useEffect(() => {
     try {
+      if (KADR_APP) return;
       const saved = window.localStorage.getItem("joblink.hrMode");
       // A page opened by a link decides the program; otherwise the last one used comes back.
       if ((saved === "recruit" || saved === "ops") && moduleOf(window.location.hash.slice(1)) === "both") setHrMode(saved);
@@ -564,6 +565,7 @@ export default function Joblink() {
   const hrVisible = hrNav.filter(
     (item) =>
       !HIDDEN_HR_PAGES.has(item.id) &&
+      !(KADR_APP && KADR_APP_HIDDEN.has(item.id)) &&
       !(item.id === "hr-proposals" && companyMe?.role === "auditor") &&
       // The hiring analytics show candidate names: the hiring roles only.
       !(item.id === "hr-ats" && companyMe && !["owner", "director", "hr", "recruiter"].includes(companyMe.role)) &&
@@ -1874,7 +1876,7 @@ export default function Joblink() {
             go(admin ? "admin-overview" : hr ? "hr-overview" : "overview")
           }
         >
-          <BrandMark />jobmatch
+          <BrandMark />{KADR_APP ? "kadr" : "jobmatch"}
         </a>
         <div className="workspace">
           <span>
@@ -1896,12 +1898,12 @@ export default function Joblink() {
               {admin
                 ? "Platforma nəzarəti"
                 : hr
-                  ? "Komandanızı böyüdün"
+                  ? (KADR_APP ? "Kadr və əmək haqqı" : "Komandanızı böyüdün")
                   : "Karyeranızın növbəti addımı"}
             </small>
           </div>
         </div>
-        {hr ? (
+        {hr && !KADR_APP ? (
           <div className="hr-modes" role="group" aria-label="Proqram bölməsi">
             {(Object.keys(HR_MODULES) as HrModule[]).map((mode) => (
               <button

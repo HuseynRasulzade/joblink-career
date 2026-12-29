@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 process.chdir(root);
 const PORT = process.env.PORT || "3000";
-const PASSWORD = "Demo-12345-local";
+const PASSWORD = process.env.JOBLINK_PASSWORD || "Demo-12345-local";
 // Run the tools through node directly: no npx and no .cmd shims, so it also works from a bundled Windows copy.
 const binPath = (pkg) => {
   const manifest = JSON.parse(readFileSync(join("node_modules", pkg, "package.json"), "utf8"));
