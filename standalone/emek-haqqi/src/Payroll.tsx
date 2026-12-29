@@ -30,7 +30,7 @@ function slipOf(db: Db, p: MonthPay, month: string): SlipData {
   };
 }
 
-function AttendanceModal({ employee, month, data, onSave, onClose }: { employee: Employee; month: string; data: MonthData; onSave: (marks: Record<string, string>) => void; onClose: () => void }) {
+export function AttendanceModal({ employee, month, data, onSave, onClose }: { employee: Employee; month: string; data: MonthData; onSave: (marks: Record<string, string>) => void; onClose: () => void }) {
   const r = monthRange(month);
   const days = useMemo(() => monthDays(r.year, r.month), [r.year, r.month]);
   const [marks, setMarks] = useState<Record<string, string>>({ ...(data.marks[employee.id] || {}) });

@@ -1,4 +1,10 @@
-# Əmək haqqı hesablayıcısı
+# Kadr və əmək haqqı
+
+**Bölmələr:** İşçilər (kart: FİN, vəsiqə, vəzifə, departament/şöbə, müqavilə, maaş, IBAN) · Kadr əmrləri (34 növ, reyestr, çap, «Tətbiq et» kartı və davamiyyəti dəyişir) ·
+Məzuniyyət qrafiki (departament yüklənməsi və xəbərdarlıqlar) · Tabel · Sənədlər (əmək müqaviləsi, əlavə, arayış, maddi məsuliyyət, məxfilik) · Struktur ·
+Aylıq maaş (haqq-hesab vərəqəsi, Excel, bank reyestri) · 13 hesablayıcı · Ayarlar (şirkət, ehtiyat nüsxə).
+Məlumat istifadəçi qovluğunda `data.json` faylındadır; hər gün ehtiyat nüsxə alınır (son 14). Aşağıdakı hissə proqramın ilk versiyasının təsviridir.
+
 
 **Bölmələr:** 1) *Aylıq maaş hesablaması*: işçilərin maaş cədvəli (davamiyyət, məzuniyyət, xəstəlik, artıq iş, mükafat, tutulma, avans), haqq-hesab vərəqəsi, Excel cədvəli və bank reyestri;
 2) *İşçilər*: siyahı (FİN, vəzifə, şöbə, işə qəbul, maaş, vergi güzəşti, IBAN), Excel-dən kopyalayıb yapışdırma; 3) *Hesablayıcılar*: 13 hesablama (işçi seçəndə məlumatlar dolur);

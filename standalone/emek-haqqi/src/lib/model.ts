@@ -2,6 +2,8 @@
 import type { Sector } from "./salary.ts";
 import type { SalaryType } from "./payroll.ts";
 import type { PayInputs } from "./payroll-calc.ts";
+import type { ScheduleEntry } from "./leave-schedule.ts";
+import type { OrderKind } from "./orders.ts";
 
 export type Employee = {
   id: string;
@@ -23,7 +25,32 @@ export type Employee = {
   vacationUsed: number; // main leave days already taken
   insuranceBefore: number; // months of insurance record before this job (sickness benefit needs 6 months in all)
   note: string;
+  // Personnel card
+  section: string;
+  birthDate: string;
+  phone: string;
+  address: string;
+  idSeries: string; // identity card series and number
+  idNumber: string;
+  idIssuedBy: string;
+  probationEnd: string;
+  contractEnd: string; // empty: indefinite contract
 };
+
+export type SavedOrder = {
+  id: string;
+  number: string;
+  kind: OrderKind;
+  date: string;
+  employeeId: string;
+  employeeName: string;
+  values: Record<string, string>; // what the form held (from, to, salary, basis ...)
+  text: string;
+  applied: boolean; // the order's effect (card change, leave marks) was carried out
+  appliedNote: string;
+};
+
+export type Structure = { departments: { name: string; sections: string[] }[]; positions: string[] };
 
 export type MonthData = {
   marks: Record<string, Record<string, string>>; // employeeId → date → attendance code
@@ -35,16 +62,20 @@ export type MonthData = {
 
 export type Db = {
   version: 1;
-  company: { name: string; voen: string; address: string; payDay: number };
+  company: { name: string; voen: string; address: string; payDay: number; director: string; directorTitle: string; city: string };
   employees: Employee[];
+  structure: Structure;
+  orders: SavedOrder[];
+  leavePlan: ScheduleEntry[];
   months: Record<string, MonthData>;
 };
 
 export const emptyMonth = (): MonthData => ({ marks: {}, inputs: {}, advances: {}, average: {}, paid: {} });
-export const emptyDb = (): Db => ({ version: 1, company: { name: "", voen: "", address: "", payDay: 15 }, employees: [], months: {} });
+export const emptyDb = (): Db => ({ version: 1, company: { name: "", voen: "", address: "", payDay: 15, director: "", directorTitle: "Direktor", city: "Bakı" }, employees: [], structure: { departments: [], positions: [] }, orders: [], leavePlan: [], months: {} });
 export const newEmployee = (): Employee => ({
   id: crypto.randomUUID(), name: "", fin: "", position: "", department: "", startDate: new Date().toISOString().slice(0, 10), endDate: "", status: "active",
   salary: 0, salaryType: "gross", sector: "private", taxReduction: 0, weekHours: 40, iban: "", nightPercent: 0, vacationDays: 21, vacationUsed: 0, insuranceBefore: 0, note: "",
+  section: "", birthDate: "", phone: "", address: "", idSeries: "", idNumber: "", idIssuedBy: "", probationEnd: "", contractEnd: "",
 });
 
 // A saved file may be old or hand-edited: bring every field to a valid value.
@@ -64,6 +95,7 @@ export function normalizeDb(raw: unknown): Db {
       taxReduction: Math.max(0, num(x.taxReduction)), weekHours: [24, 36, 40].includes(num(x.weekHours)) ? num(x.weekHours) : 40, iban: str(x.iban),
       nightPercent: Math.max(0, num(x.nightPercent)), vacationDays: Math.max(0, num(x.vacationDays, 21)), vacationUsed: Math.max(0, num(x.vacationUsed)),
       insuranceBefore: Math.max(0, num(x.insuranceBefore)), note: str(x.note),
+      section: str(x.section), birthDate: str(x.birthDate), phone: str(x.phone), address: str(x.address), idSeries: str(x.idSeries), idNumber: str(x.idNumber), idIssuedBy: str(x.idIssuedBy), probationEnd: str(x.probationEnd), contractEnd: str(x.contractEnd),
     };
   });
   const months: Record<string, MonthData> = {};
@@ -75,5 +107,26 @@ export function normalizeDb(raw: unknown): Db {
     Object.assign(m, { marks: v.marks || {}, inputs: v.inputs || {}, advances: v.advances || {}, average: v.average || {}, paid: v.paid || {} });
     months[key] = m;
   }
-  return { version: 1, company: { name: str(company.name), voen: str(company.voen), address: str(company.address), payDay: Math.min(31, Math.max(1, num(company.payDay, 15))) }, employees, months };
+  const st = (o.structure && typeof o.structure === "object" ? o.structure : {}) as Record<string, unknown>;
+  const structure: Structure = {
+    departments: (Array.isArray(st.departments) ? st.departments : []).map((d) => {
+      const x = (d && typeof d === "object" ? d : {}) as Record<string, unknown>;
+      return { name: str(x.name), sections: (Array.isArray(x.sections) ? x.sections : []).map(str).filter(Boolean) };
+    }).filter((d) => d.name),
+    positions: (Array.isArray(st.positions) ? st.positions : []).map(str).filter(Boolean),
+  };
+  const orders = (Array.isArray(o.orders) ? o.orders : []).map((r): SavedOrder => {
+    const x = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
+    const values = (x.values && typeof x.values === "object" ? x.values : {}) as Record<string, unknown>;
+    return { id: str(x.id) || crypto.randomUUID(), number: str(x.number), kind: str(x.kind) as OrderKind, date: str(x.date), employeeId: str(x.employeeId), employeeName: str(x.employeeName), values: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, str(v)])), text: str(x.text), applied: !!x.applied, appliedNote: str(x.appliedNote) };
+  });
+  const leavePlan = (Array.isArray(o.leavePlan) ? o.leavePlan : []).map((r): ScheduleEntry => {
+    const x = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
+    return { id: str(x.id) || crypto.randomUUID(), employeeId: str(x.employeeId), start: str(x.start), end: str(x.end), days: num(x.days), status: str(x.status) || "proposed" };
+  });
+  return {
+    version: 1,
+    company: { name: str(company.name), voen: str(company.voen), address: str(company.address), payDay: Math.min(31, Math.max(1, num(company.payDay, 15))), director: str(company.director), directorTitle: str(company.directorTitle) || "Direktor", city: str(company.city) || "Bakı" },
+    employees, structure, orders, leavePlan, months,
+  };
 }

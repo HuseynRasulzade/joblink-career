@@ -1,0 +1,53 @@
+import { useMemo, useState } from "react";
+import { attendanceCode, monthDays, summarize } from "./lib/calendar-az";
+import { emptyMonth, type Db, type Employee } from "./lib/model";
+import { employedIn, monthRange } from "./lib/payroll-month";
+import { monthLabel } from "./lib/payslip-html";
+import { AttendanceModal } from "./Payroll";
+import { Field, downloadXlsx } from "./ui";
+
+export function Timesheet({ db, update, month, setMonth }: { db: Db; update: (fn: (d: Db) => Db) => void; month: string; setMonth: (m: string) => void }) {
+  const [edit, setEdit] = useState<Employee | null>(null);
+  const r = monthRange(month);
+  const days = useMemo(() => monthDays(r.year, r.month), [r.year, r.month]);
+  const data = db.months[month] || emptyMonth();
+  const rows = db.employees.filter((e) => employedIn(e, month)).sort((a, b) => a.name.localeCompare(b.name, "az")).map((e) => ({ e, s: summarize(days, data.marks[e.id] || {}, { start: e.startDate, end: e.status === "left" ? e.endDate : "" }, e.weekHours) }));
+  const cell = (e: Employee, date: string, off: boolean) => {
+    if ((e.startDate && date < e.startDate) || (e.status === "left" && e.endDate && date > e.endDate)) return "";
+    const code = (data.marks[e.id] || {})[date];
+    return code ? attendanceCode(code)?.short || "?" : off ? "" : "İ";
+  };
+  const exportXlsx = () =>
+    downloadXlsx(`tabel-${month}.xlsx`, ["İşçi", "Vəzifə", ...days.map((d) => String(Number(d.date.slice(8)))), "Norma", "İşlənib", "Saat"],
+      rows.map(({ e, s }) => [e.name, e.position, ...days.map((d) => cell(e, d.date, !!d.off)), s.norm, s.worked, s.hours]), `Tabel ${month}`);
+  return (
+    <section className="panel">
+      <div className="toolbar">
+        <Field label="Ay"><input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></Field>
+        <span className="muted">{monthLabel(month)}</span><span className="spacer" />
+        <button type="button" className="secondary" disabled={!rows.length} onClick={exportXlsx}>Excel</button>
+        <button type="button" className="secondary" disabled={!rows.length} onClick={() => window.print()}>Çap et</button>
+      </div>
+      {!rows.length ? <p className="muted empty">Bu ay üçün işçi yoxdur.</p> : (
+        <div className="admin-table-wrap">
+          <table className="timesheet">
+            <thead>
+              <tr><th className="who">İşçi</th>{days.map((d) => <th key={d.date} className={d.off ? "off" : ""} title={d.label}>{Number(d.date.slice(8))}</th>)}<th>Norma</th><th>İşlənib</th><th>Saat</th></tr>
+            </thead>
+            <tbody>
+              {rows.map(({ e, s }) => (
+                <tr key={e.id}>
+                  <td className="who"><button type="button" className="linkish" onClick={() => setEdit(e)} title="Davamiyyəti düzəlt">{e.name}</button></td>
+                  {days.map((d) => { const t = cell(e, d.date, !!d.off); return <td key={d.date} className={`${d.off ? "off " : ""}${t && t !== "İ" ? "mk" : ""}`}>{t}</td>; })}
+                  <td>{s.norm}</td><td>{s.worked}</td><td>{s.hours}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="muted fine-print">İ — işdə; boz xanalar istirahət və bayram günləridir. Qeydləri dəyişmək üçün işçinin adına basın (və ya «Əmrlər»dən məzuniyyət əmri tətbiq edin). Kodlar: {["annual", "sick", "unpaid", "trip", "absent", "maternity"].map((c) => `${attendanceCode(c)?.short} — ${attendanceCode(c)?.label}`).join("; ")} və s.</p>
+      {edit && <AttendanceModal employee={edit} month={month} data={data} onClose={() => setEdit(null)} onSave={(marks) => { update((d) => ({ ...d, months: { ...d.months, [month]: { ...emptyMonth(), ...d.months[month], marks: { ...(d.months[month]?.marks || {}), [edit.id]: marks } } } })); setEdit(null); }} />}
+    </section>
+  );
+}

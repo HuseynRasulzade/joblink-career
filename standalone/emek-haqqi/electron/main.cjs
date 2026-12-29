@@ -42,7 +42,7 @@ function createWindow() {
     height: 820,
     minWidth: 760,
     minHeight: 560,
-    title: "Əmək haqqı hesablayıcısı",
+    title: "Kadr və əmək haqqı",
     backgroundColor: "#f4f6f5",
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, "preload.cjs") },
   });

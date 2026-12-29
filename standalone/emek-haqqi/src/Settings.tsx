@@ -24,11 +24,14 @@ export function Settings({ db, update, replace }: { db: Db; update: (fn: (d: Db)
   return (
     <section className="panel">
       <h3>Şirkət məlumatları</h3>
-      <p className="muted fine-print">Haqq-hesab vərəqəsinin başlığında görünür.</p>
+      <p className="muted fine-print">Haqq-hesab vərəqəsində, əmrlərdə və sənədlərdə görünür.</p>
       <div className="form-grid two">
         <Field label="Şirkətin adı"><input value={db.company.name} onChange={(e) => set("name", e.target.value)} /></Field>
         <Field label="VÖEN"><input value={db.company.voen} onChange={(e) => set("voen", e.target.value)} /></Field>
         <Field label="Ünvan"><input value={db.company.address} onChange={(e) => set("address", e.target.value)} /></Field>
+        <Field label="Direktor (əmr və sənədlərdə imza)"><input value={db.company.director} onChange={(e) => set("director", e.target.value)} /></Field>
+        <Field label="Direktorun vəzifə adı"><input value={db.company.directorTitle} onChange={(e) => set("directorTitle", e.target.value)} /></Field>
+        <Field label="Şəhər (əmrin başlığı)"><input value={db.company.city} onChange={(e) => set("city", e.target.value)} /></Field>
         <Field label="Əmək haqqının ödəniş günü (növbəti ayın...)"><input type="number" min={1} max={31} value={db.company.payDay} onChange={(e) => set("payDay", Math.min(31, Math.max(1, Number(e.target.value) || 1)))} /></Field>
       </div>
       <h3>Məlumatın saxlanması</h3>

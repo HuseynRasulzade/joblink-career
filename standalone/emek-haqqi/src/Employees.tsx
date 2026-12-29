@@ -8,7 +8,7 @@ const REDUCTIONS: [number, string][] = [
   [250, "250 — 200 + himayəsində 3 nəfər"], [400, "400 — qəhrəman, müharibə veteranı və s."], [450, "450 — 400 + himayəsində 3 nəfər"], [800, "800 — şəhid ailəsi"], [850, "850 — 800 + himayəsində 3 nəfər"],
 ];
 
-function EmployeeForm({ initial, onSave, onClose }: { initial: Employee; onSave: (e: Employee) => void; onClose: () => void }) {
+function EmployeeForm({ initial, onSave, onClose, db }: { initial: Employee; onSave: (e: Employee) => void; onClose: () => void; db: Db }) {
   const [e, setE] = useState<Employee>(initial);
   const set = <K extends keyof Employee>(key: K, value: Employee[K]) => setE((x) => ({ ...x, [key]: value }));
   const pay = e.salary > 0 ? employeePay(e.salary, e.salaryType, e.sector, e.taxReduction) : null;
@@ -18,8 +18,17 @@ function EmployeeForm({ initial, onSave, onClose }: { initial: Employee; onSave:
       <div className="form-grid two">
         <Field label="Ad, soyad, ata adı"><input value={e.name} onChange={(x) => set("name", x.target.value)} autoFocus /></Field>
         <Field label="FİN"><input value={e.fin} maxLength={7} onChange={(x) => set("fin", x.target.value.toUpperCase())} /></Field>
-        <Field label="Vəzifə"><input value={e.position} onChange={(x) => set("position", x.target.value)} /></Field>
-        <Field label="Şöbə"><input value={e.department} onChange={(x) => set("department", x.target.value)} /></Field>
+        <Field label="Vəzifə"><input list="dl-position" value={e.position} onChange={(x) => set("position", x.target.value)} /></Field>
+        <Field label="Departament"><input list="dl-department" value={e.department} onChange={(x) => set("department", x.target.value)} /></Field>
+        <Field label="Şöbə"><input list="dl-section" value={e.section} onChange={(x) => set("section", x.target.value)} /></Field>
+        <Field label="Doğum tarixi"><input type="date" value={e.birthDate} onChange={(x) => set("birthDate", x.target.value)} /></Field>
+        <Field label="Telefon"><input value={e.phone} onChange={(x) => set("phone", x.target.value)} /></Field>
+        <Field label="Ünvan"><input value={e.address} onChange={(x) => set("address", x.target.value)} /></Field>
+        <Field label="Şəxsiyyət vəsiqəsi: seriya"><input value={e.idSeries} onChange={(x) => set("idSeries", x.target.value.toUpperCase())} /></Field>
+        <Field label="Şəxsiyyət vəsiqəsi: nömrə"><input value={e.idNumber} onChange={(x) => set("idNumber", x.target.value)} /></Field>
+        <Field label="Vəsiqəni verən orqan"><input value={e.idIssuedBy} onChange={(x) => set("idIssuedBy", x.target.value)} /></Field>
+        <Field label="Sınaq müddətinin sonu"><input type="date" value={e.probationEnd} onChange={(x) => set("probationEnd", x.target.value)} /></Field>
+        <Field label="Müqavilənin bitmə tarixi (müddətsizdirsə boş)"><input type="date" value={e.contractEnd} onChange={(x) => set("contractEnd", x.target.value)} /></Field>
         <Field label="İşə qəbul tarixi"><input type="date" value={e.startDate} onChange={(x) => set("startDate", x.target.value)} /></Field>
         <Field label="Vəziyyət">
           <select value={e.status} onChange={(x) => setE((v) => ({ ...v, status: x.target.value as Employee["status"], endDate: x.target.value === "active" ? "" : v.endDate }))}>
@@ -60,6 +69,9 @@ function EmployeeForm({ initial, onSave, onClose }: { initial: Employee; onSave:
         <Field label="Bu işdən əvvəl sığorta stajı (ay)"><input type="number" min={0} value={e.insuranceBefore} onChange={(x) => set("insuranceBefore", Number(x.target.value))} /></Field>
         <Field label="Qeyd"><input value={e.note} onChange={(x) => set("note", x.target.value)} /></Field>
       </div>
+      <datalist id="dl-position">{db.structure.positions.map((n) => <option key={n} value={n} />)}</datalist>
+      <datalist id="dl-department">{db.structure.departments.map((d) => <option key={d.name} value={d.name} />)}</datalist>
+      <datalist id="dl-section">{(db.structure.departments.find((d) => d.name === e.department)?.sections || []).map((n) => <option key={n} value={n} />)}</datalist>
       {pay && (
         <p className="muted fine-print">
           Gross {azn(pay.gross)} · gəlir vergisi {azn(pay.incomeTax)} · işçi ayırmaları {azn(pay.employeeSocial + pay.employeeUnemployment + pay.employeeMedical)} · net {azn(pay.net)} · işəgötürən xərci {azn(pay.employerCost)}
@@ -171,7 +183,7 @@ export function Employees({ db, update }: { db: Db; update: (fn: (d: Db) => Db) 
           </table>
         </div>
       )}
-      {editing && <EmployeeForm key={editing.id} initial={editing} onSave={save} onClose={() => setEditing(null)} />}
+      {editing && <EmployeeForm db={db} key={editing.id} initial={editing} onSave={save} onClose={() => setEditing(null)} />}
       {importing && (
         <Modal title="İşçiləri Excel-dən yapışdır" onClose={() => setImporting(false)} wide>
           <p className="muted fine-print">Excel-də sütunları bu sırada seçib kopyalayın: <b>Ad soyad · FİN · Vəzifə · Şöbə · İşə qəbul tarixi · Maaş · gross/net · IBAN</b> (axırıncı iki sütun boş ola bilər). Sonra buraya yapışdırın.</p>

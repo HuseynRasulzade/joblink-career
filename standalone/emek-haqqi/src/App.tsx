@@ -5,16 +5,26 @@ import { Calculators } from "./Calculators";
 import { Employees } from "./Employees";
 import { Payroll, currentMonth } from "./Payroll";
 import { Settings } from "./Settings";
+import { Orders } from "./Orders";
+import { Structure } from "./Structure";
+import { LeavePlan } from "./LeavePlan";
+import { Timesheet } from "./Timesheet";
+import { Documents } from "./Documents";
 
 const TABS = [
-  { id: "payroll", label: "Aylıq maaş hesablaması" },
   { id: "employees", label: "İşçilər" },
+  { id: "orders", label: "Kadr əmrləri" },
+  { id: "leave", label: "Məzuniyyət qrafiki" },
+  { id: "timesheet", label: "Tabel" },
+  { id: "docs", label: "Sənədlər" },
+  { id: "structure", label: "Struktur" },
+  { id: "payroll", label: "Aylıq maaş" },
   { id: "calc", label: "Hesablayıcılar" },
   { id: "settings", label: "Ayarlar" },
 ] as const;
 
 export default function App() {
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("payroll");
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("employees");
   const [db, setDb] = useState<Db | null>(null);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
@@ -25,8 +35,6 @@ export default function App() {
       setDb(loaded);
       setError(problem);
       ready.current = !problem; // a damaged file is not overwritten
-      if (loaded.employees.length) setTab("payroll");
-      else setTab("employees");
     });
   }, []);
   // Every change is written to the file a moment later.
@@ -43,8 +51,8 @@ export default function App() {
   return (
     <>
       <header className="app-head">
-        <h1>Əmək haqqı hesablayıcısı</h1>
-        <p>İşçilər, aylıq maaş cədvəli və Əmək/Vergi Məcəlləsinə görə hesablamalar. Məlumat yalnız bu kompüterdə saxlanır.</p>
+        <h1>Kadr və əmək haqqı</h1>
+        <p>İşçi reyestri, kadr əmrləri, məzuniyyət qrafiki, tabel, sənədlər və maaş hesablaması. Məlumat yalnız bu kompüterdə saxlanır.</p>
       </header>
       <main className="app-main">
         {error && (
@@ -60,8 +68,13 @@ export default function App() {
           <span className="spacer" />
           <small className="muted saved">{saved}</small>
         </div>
-        {tab === "payroll" && <Payroll db={db} update={update} month={month} setMonth={setMonth} />}
         {tab === "employees" && <Employees db={db} update={update} />}
+        {tab === "orders" && <Orders db={db} update={update} />}
+        {tab === "leave" && <LeavePlan db={db} update={update} />}
+        {tab === "timesheet" && <Timesheet db={db} update={update} month={month} setMonth={setMonth} />}
+        {tab === "docs" && <Documents db={db} />}
+        {tab === "structure" && <Structure db={db} update={update} />}
+        {tab === "payroll" && <Payroll db={db} update={update} month={month} setMonth={setMonth} />}
         {tab === "calc" && <Calculators employees={db.employees} />}
         {tab === "settings" && <Settings db={db} update={update} replace={replace} />}
       </main>
