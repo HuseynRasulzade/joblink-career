@@ -10,12 +10,16 @@ import { Structure } from "./Structure";
 import { LeavePlan } from "./LeavePlan";
 import { Timesheet } from "./Timesheet";
 import { Documents } from "./Documents";
+import { StaffPlan } from "./StaffPlan";
+import { Shifts } from "./Shifts";
 
 const TABS = [
   { id: "employees", label: "İşçilər" },
   { id: "orders", label: "Kadr əmrləri" },
   { id: "leave", label: "Məzuniyyət qrafiki" },
   { id: "timesheet", label: "Tabel" },
+  { id: "shifts", label: "Növbə cədvəli" },
+  { id: "plan", label: "Ştat planı" },
   { id: "docs", label: "Sənədlər" },
   { id: "structure", label: "Struktur" },
   { id: "payroll", label: "Aylıq maaş" },
@@ -72,6 +76,8 @@ export default function App() {
         {tab === "orders" && <Orders db={db} update={update} />}
         {tab === "leave" && <LeavePlan db={db} update={update} />}
         {tab === "timesheet" && <Timesheet db={db} update={update} month={month} setMonth={setMonth} />}
+        {tab === "shifts" && <Shifts db={db} update={update} month={month} setMonth={setMonth} />}
+        {tab === "plan" && <StaffPlan db={db} update={update} />}
         {tab === "docs" && <Documents db={db} />}
         {tab === "structure" && <Structure db={db} update={update} />}
         {tab === "payroll" && <Payroll db={db} update={update} month={month} setMonth={setMonth} />}

@@ -1,7 +1,7 @@
 {
   "name": "emek-haqqi-hesablayici",
   "productName": "Əmək haqqı hesablayıcısı",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Kadr (işçi reyestri, əmrlər, məzuniyyət qrafiki, tabel, sənədlər) və əmək haqqı hesablaması. Oflayn işləyir.",
   "main": "electron/main.cjs",
   "private": true,

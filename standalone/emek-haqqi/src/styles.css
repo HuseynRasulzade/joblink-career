@@ -129,3 +129,13 @@ table.timesheet .off { background: var(--line); }
 table.timesheet td.mk { color: var(--accent); font-weight: 700; background: var(--accent-soft); }
 table.load td.hot { background: #fde2e0; font-weight: 700; }
 .main-tabs { flex-wrap: wrap; }
+.over { color: #b3261e; font-weight: 700; }
+.free { color: var(--accent); font-weight: 700; }
+.shift-tools { margin: 8px 0 12px; }
+.shift-tools summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+.shift-tools .ded { grid-template-columns: 1fr 120px 120px auto auto; align-items: center; }
+table.shift-grid td { padding: 0; }
+table.shift-grid .cell { width: 100%; min-width: 26px; height: 26px; border: 0; background: none; font-size: 11px; padding: 0; cursor: pointer; }
+table.shift-grid td.gone { background: #fde2e0; }
+.pattern { align-items: end; }
+.warn ul { margin: 6px 0 0; padding-left: 18px; }

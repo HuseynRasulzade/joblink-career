@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { newEmployee, type Db, type Employee } from "./lib/model";
 import { employeePay } from "./lib/payroll";
+import { checkSalary } from "./lib/staff-plan";
 import { Field, Modal, azn, dmy, downloadXlsx } from "./ui";
 
 const REDUCTIONS: [number, string][] = [
@@ -12,6 +13,7 @@ function EmployeeForm({ initial, onSave, onClose, db }: { initial: Employee; onS
   const [e, setE] = useState<Employee>(initial);
   const set = <K extends keyof Employee>(key: K, value: Employee[K]) => setE((x) => ({ ...x, [key]: value }));
   const pay = e.salary > 0 ? employeePay(e.salary, e.salaryType, e.sector, e.taxReduction) : null;
+  const bandWarning = pay && db.staffPlan.length ? checkSalary(db.staffPlan, { id: e.id, department: e.department, section: e.section, position: e.position }, pay.gross) : "";
   const problem = !e.name.trim() ? "Ad soyad yazın." : !e.startDate ? "İşə qəbul tarixini yazın." : e.status === "left" && !e.endDate ? "İşdən çıxma tarixini yazın." : e.endDate && e.endDate < e.startDate ? "İşdən çıxma tarixi işə qəbuldan əvvəl ola bilməz." : e.iban && !/^AZ\d{2}[A-Z0-9]{24}$/i.test(e.iban.replace(/\s/g, "")) ? "IBAN AZ ilə başlayan 28 simvol olmalıdır." : "";
   return (
     <Modal title={initial.name ? `İşçi: ${initial.name}` : "Yeni işçi"} onClose={onClose} wide>
@@ -77,6 +79,7 @@ function EmployeeForm({ initial, onSave, onClose, db }: { initial: Employee; onS
           Gross {azn(pay.gross)} · gəlir vergisi {azn(pay.incomeTax)} · işçi ayırmaları {azn(pay.employeeSocial + pay.employeeUnemployment + pay.employeeMedical)} · net {azn(pay.net)} · işəgötürən xərci {azn(pay.employerCost)}
         </p>
       )}
+      {bandWarning && <p className="warn">{bandWarning}</p>}
       {problem && <p className="warn">{problem}</p>}
       <div className="modal-actions">
         <button type="button" className="ghost" onClick={onClose}>Ləğv et</button>
@@ -135,7 +138,7 @@ export function Employees({ db, update }: { db: Db; update: (fn: (d: Db) => Db) 
         const strip = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([id]) => id !== e.id));
         return [k, { marks: strip(m.marks), inputs: strip(m.inputs), advances: strip(m.advances), average: strip(m.average), paid: strip(m.paid) }];
       }));
-      return { ...d, employees: d.employees.filter((x) => x.id !== e.id), months };
+      return { ...d, employees: d.employees.filter((x) => x.id !== e.id), months, shifts: { ...d.shifts, days: Object.fromEntries(Object.entries(d.shifts.days).filter(([id]) => id !== e.id)) } };
     });
   };
   const parsed = importing ? parsePasted(pasted) : { people: [], issues: [] };

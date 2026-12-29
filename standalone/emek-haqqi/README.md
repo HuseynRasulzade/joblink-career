@@ -1,7 +1,7 @@
 # Kadr və əmək haqqı
 
 **Bölmələr:** İşçilər (kart: FİN, vəsiqə, vəzifə, departament/şöbə, müqavilə, maaş, IBAN) · Kadr əmrləri (34 növ, reyestr, çap, «Tətbiq et» kartı və davamiyyəti dəyişir) ·
-Məzuniyyət qrafiki (departament yüklənməsi və xəbərdarlıqlar) · Tabel · Sənədlər (əmək müqaviləsi, əlavə, arayış, maddi məsuliyyət, məxfilik) · Struktur ·
+Məzuniyyət qrafiki (departament yüklənməsi və xəbərdarlıqlar) · Tabel · Növbə cədvəli (növbə növləri, təkrarlanan qrafik, istirahət/ardıcıllıq/minimum say yoxlamaları) · Ştat planı (plan/dolu/boş, maaş vilkəsi, büdcə) · Sənədlər (əmək müqaviləsi, əlavə, arayış, maddi məsuliyyət, məxfilik) · Struktur ·
 Aylıq maaş (haqq-hesab vərəqəsi, Excel, bank reyestri) · 13 hesablayıcı · Ayarlar (şirkət, ehtiyat nüsxə).
 Məlumat istifadəçi qovluğunda `data.json` faylındadır; hər gün ehtiyat nüsxə alınır (son 14). Aşağıdakı hissə proqramın ilk versiyasının təsviridir.
 

@@ -4,6 +4,7 @@ import type { SalaryType } from "./payroll.ts";
 import type { PayInputs } from "./payroll-calc.ts";
 import type { ScheduleEntry } from "./leave-schedule.ts";
 import type { OrderKind } from "./orders.ts";
+import type { PlanUnit } from "./staff-plan.ts";
 
 export type Employee = {
   id: string;
@@ -50,6 +51,16 @@ export type SavedOrder = {
   appliedNote: string;
 };
 
+export type ShiftTemplate = { id: string; name: string; start: string; end: string };
+export type Shifts = {
+  templates: ShiftTemplate[];
+  days: Record<string, Record<string, string>>; // employeeId → date → template id
+  minRestHours: number;
+  maxConsecutive: number;
+  minByDepartment: Record<string, number>;
+};
+export const emptyShifts = (): Shifts => ({ templates: [{ id: "day", name: "Gündüz", start: "09:00", end: "18:00" }, { id: "night", name: "Gecə", start: "21:00", end: "06:00" }], days: {}, minRestHours: 11, maxConsecutive: 6, minByDepartment: {} });
+
 export type Structure = { departments: { name: string; sections: string[] }[]; positions: string[] };
 
 export type MonthData = {
@@ -67,11 +78,13 @@ export type Db = {
   structure: Structure;
   orders: SavedOrder[];
   leavePlan: ScheduleEntry[];
+  staffPlan: PlanUnit[];
+  shifts: Shifts;
   months: Record<string, MonthData>;
 };
 
 export const emptyMonth = (): MonthData => ({ marks: {}, inputs: {}, advances: {}, average: {}, paid: {} });
-export const emptyDb = (): Db => ({ version: 1, company: { name: "", voen: "", address: "", payDay: 15, director: "", directorTitle: "Direktor", city: "Bakı" }, employees: [], structure: { departments: [], positions: [] }, orders: [], leavePlan: [], months: {} });
+export const emptyDb = (): Db => ({ version: 1, company: { name: "", voen: "", address: "", payDay: 15, director: "", directorTitle: "Direktor", city: "Bakı" }, employees: [], structure: { departments: [], positions: [] }, orders: [], leavePlan: [], staffPlan: [], shifts: emptyShifts(), months: {} });
 export const newEmployee = (): Employee => ({
   id: crypto.randomUUID(), name: "", fin: "", position: "", department: "", startDate: new Date().toISOString().slice(0, 10), endDate: "", status: "active",
   salary: 0, salaryType: "gross", sector: "private", taxReduction: 0, weekHours: 40, iban: "", nightPercent: 0, vacationDays: 21, vacationUsed: 0, insuranceBefore: 0, note: "",
@@ -128,5 +141,35 @@ export function normalizeDb(raw: unknown): Db {
     version: 1,
     company: { name: str(company.name), voen: str(company.voen), address: str(company.address), payDay: Math.min(31, Math.max(1, num(company.payDay, 15))), director: str(company.director), directorTitle: str(company.directorTitle) || "Direktor", city: str(company.city) || "Bakı" },
     employees, structure, orders, leavePlan, months,
+    staffPlan: normalizePlan(o.staffPlan),
+    shifts: normalizeShifts(o.shifts),
   };
+}
+
+const text = (v: unknown) => String(v ?? "");
+const nonNeg = (v: unknown, d = 0) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : d);
+function normalizePlan(raw: unknown): PlanUnit[] {
+  return (Array.isArray(raw) ? raw : []).map((r): PlanUnit => {
+    const x = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
+    return {
+      id: text(x.id) || crypto.randomUUID(), department: text(x.department), section: text(x.section), position: text(x.position),
+      planned: Math.max(0, Math.round(nonNeg(x.planned, 1))), rate: [1, 0.75, 0.5, 0.25].includes(Number(x.rate)) ? Number(x.rate) : 1,
+      salaryMin: nonNeg(x.salaryMin), salaryMax: nonNeg(x.salaryMax), level: text(x.level), startMonth: text(x.startMonth), endMonth: text(x.endMonth),
+    };
+  });
+}
+function normalizeShifts(raw: unknown): Shifts {
+  const base = emptyShifts();
+  const o = (raw && typeof raw === "object" ? raw : null) as Record<string, unknown> | null;
+  if (!o) return base;
+  const templates = (Array.isArray(o.templates) ? o.templates : []).map((t) => {
+    const x = (t && typeof t === "object" ? t : {}) as Record<string, unknown>;
+    return { id: text(x.id) || crypto.randomUUID(), name: text(x.name), start: text(x.start), end: text(x.end) };
+  }).filter((t) => t.name);
+  const days: Shifts["days"] = {};
+  for (const [id, v] of Object.entries((o.days && typeof o.days === "object" ? o.days : {}) as Record<string, unknown>)) {
+    if (v && typeof v === "object") days[id] = Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([d, t]) => [d, text(t)]).filter(([d, t]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && t));
+  }
+  const min = (o.minByDepartment && typeof o.minByDepartment === "object" ? o.minByDepartment : {}) as Record<string, unknown>;
+  return { templates: templates.length ? templates : base.templates, days, minRestHours: nonNeg(o.minRestHours, 11), maxConsecutive: Math.max(1, Math.round(nonNeg(o.maxConsecutive, 6))), minByDepartment: Object.fromEntries(Object.entries(min).map(([k, v]) => [k, nonNeg(v)])) };
 }
