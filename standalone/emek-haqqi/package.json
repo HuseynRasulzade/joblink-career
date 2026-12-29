@@ -1,8 +1,8 @@
 {
   "name": "emek-haqqi-hesablayici",
   "productName": "Əmək haqqı hesablayıcısı",
-  "version": "1.0.0",
-  "description": "Azərbaycan əmək haqqı və əmək hüququ hesablamaları (maaş, məzuniyyət, ixtisar, müavinətlər, vergilər). Oflayn işləyir.",
+  "version": "1.1.0",
+  "description": "İşçi siyahısı, aylıq maaş cədvəli və Azərbaycan əmək hüququ hesablamaları. Oflayn işləyir.",
   "main": "electron/main.cjs",
   "private": true,
   "scripts": {

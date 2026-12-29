@@ -15,11 +15,11 @@ function Row({ label, value, strong }: { label: string; value: number; strong?: 
 }
 
 // Gross ↔ net, what the employee gets and what the employer pays in total (the employer's contributions and the cost of several people).
-export function SalaryCalculator() {
-  const [from, setFrom] = useState<"gross" | "net">("gross");
-  const [sector, setSector] = useState<Sector>("private");
-  const [amount, setAmount] = useState(1500);
-  const [reduction, setReduction] = useState(0);
+export function SalaryCalculator({ initial }: { initial?: { amount: number; from: "gross" | "net"; sector: Sector; reduction?: number } }) {
+  const [from, setFrom] = useState<"gross" | "net">(initial?.from || "gross");
+  const [sector, setSector] = useState<Sector>(initial?.sector || "private");
+  const [amount, setAmount] = useState(initial?.amount || 1500);
+  const [reduction, setReduction] = useState(initial?.reduction || 0);
   const [headcount, setHeadcount] = useState(1);
   const r = useMemo(
     () => (from === "net" ? calculateFromNet(amount, sector, { reduction }) : calculateFromGross(amount, sector, { reduction })),

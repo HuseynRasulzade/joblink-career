@@ -1,5 +1,10 @@
 # Əmək haqqı hesablayıcısı
 
+**Bölmələr:** 1) *Aylıq maaş hesablaması*: işçilərin maaş cədvəli (davamiyyət, məzuniyyət, xəstəlik, artıq iş, mükafat, tutulma, avans), haqq-hesab vərəqəsi, Excel cədvəli və bank reyestri;
+2) *İşçilər*: siyahı (FİN, vəzifə, şöbə, işə qəbul, maaş, vergi güzəşti, IBAN), Excel-dən kopyalayıb yapışdırma; 3) *Hesablayıcılar*: 13 hesablama (işçi seçəndə məlumatlar dolur);
+4) *Ayarlar*: şirkət məlumatı və ehtiyat nüsxə. Kadr əmrləri, vakansiya, işə qəbul, performans və s. daxil deyil.
+Məlumat istifadəçi qovluğunda `data.json` faylında saxlanır, hər gün ehtiyat nüsxə alınır (son 14).
+
 Azərbaycan Əmək və Vergi Məcəlləsinə görə 13 hesablama (2026-cı il dərəcələri): maaş (gross ↔ net, işəgötürən xərci, super-gross), məzuniyyət,
 məzuniyyət kompensasiyası, orta əmək haqqı, ixtisar/xitam, son haqq-hesab, iş günləri, hamiləlik və doğuş, xəstəlik müavinəti, iş stajı,
 artıq iş/gecə/boşdayanma, tutulmalar, ƏDV və vergilər. Nəticə Excel (.xlsx) və ya PDF (çap) kimi saxlanılır.

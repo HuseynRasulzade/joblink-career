@@ -6,6 +6,8 @@ import { SalaryCalculator } from "./SalaryCalculator";
 import { createXlsx } from "./lib/xlsx";
 import { ageOn, type EmployeeProfile } from "./lib/employee-profile";
 import { Field } from "./ui";
+import type { Employee } from "./lib/model";
+import { employeePay } from "./lib/payroll";
 
 const azn = (v: number) => `${v.toLocaleString("az-AZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AZN`;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -664,11 +666,34 @@ const TABS = [
   { id: "taxes", label: "ƏDV və vergilər" },
 ] as const;
 
+// An employee card as the calculators below expect it.
+function toEmp(e: Employee): Emp {
+  const pay = e.salary > 0 ? employeePay(e.salary, e.salaryType, e.sector, e.taxReduction) : null;
+  return {
+    id: e.id, name: e.name, position: e.position, department: e.department, startDate: e.startDate, status: e.status, salary: e.salary || null, salaryType: e.salaryType,
+    sector: e.sector, vacationDays: e.vacationDays, vacationUsed: e.vacationUsed, pay: pay ? { gross: pay.gross, net: pay.net } : null, taxReduction: e.taxReduction, endDate: e.endDate,
+  };
+}
+
 // All figures come from lib/hr-calc.ts (Labor Code and Tax Code) and lib/salary.ts.
-export function Calculators() {
+export function Calculators({ employees = [] }: { employees?: Employee[] }) {
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("salary");
+  const [empId, setEmpId] = useState("");
+  const people = [...employees].filter((e) => e.status === "active").sort((a, b) => a.name.localeCompare(b.name, "az"));
+  const picked = employees.find((e) => e.id === empId);
+  const emp = picked ? toEmp(picked) : null;
   return (
     <div className="hr-calcs">
+      {people.length > 0 && (
+        <section className="panel calc-employee">
+          <Field label="İşçi seç (məlumatlar avtomatik dolur; boş qoysanız əl ilə yazın)">
+            <select value={empId} onChange={(e) => setEmpId(e.target.value)}>
+              <option value="">— işçi seçilməyib —</option>
+              {people.map((e) => <option key={e.id} value={e.id}>{e.name}{e.position ? ` — ${e.position}` : ""}</option>)}
+            </select>
+          </Field>
+        </section>
+      )}
       <div className="calc-tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "primary" : "ghost"} onClick={() => setTab(t.id)}>
@@ -676,19 +701,19 @@ export function Calculators() {
           </button>
         ))}
       </div>
-      {tab === "salary" && <SalaryCalculator />}
-      {tab === "vacation" && <Vacation emp={null} />}
-      {tab === "unused" && <Unused emp={null} />}
-      {tab === "average" && <Average emp={null} />}
-      {tab === "termination" && <Termination emp={null} />}
-      {tab === "settlement" && <Settlement emp={null} />}
-      {tab === "workdays" && <WorkDays emp={null} />}
-      {tab === "maternity" && <Maternity emp={null} />}
-      {tab === "sick" && <Sick emp={null} />}
-      {tab === "service" && <Service emp={null} />}
-      {tab === "extra" && <ExtraWork emp={null} />}
-      {tab === "deductions" && <Deductions emp={null} />}
-      {tab === "taxes" && <Taxes emp={null} />}
+      {tab === "salary" && <SalaryCalculator key={empId} initial={emp && emp.salary ? { amount: emp.salary, from: emp.salaryType || "gross", sector: emp.sector || "private", reduction: emp.taxReduction || 0 } : undefined} />}
+      {tab === "vacation" && <Vacation key={empId} emp={emp} />}
+      {tab === "unused" && <Unused key={empId} emp={emp} />}
+      {tab === "average" && <Average key={empId} emp={emp} />}
+      {tab === "termination" && <Termination key={empId} emp={emp} />}
+      {tab === "settlement" && <Settlement key={empId} emp={emp} />}
+      {tab === "workdays" && <WorkDays key={empId} emp={emp} />}
+      {tab === "maternity" && <Maternity key={empId} emp={emp} />}
+      {tab === "sick" && <Sick key={empId} emp={emp} />}
+      {tab === "service" && <Service key={empId} emp={emp} />}
+      {tab === "extra" && <ExtraWork key={empId} emp={emp} />}
+      {tab === "deductions" && <Deductions key={empId} emp={emp} />}
+      {tab === "taxes" && <Taxes key={empId} emp={emp} />}
       <p className="muted fine-print">
         Hesablamalar məlumat xarakterlidir; kollektiv/əmək müqaviləsi qanundan yüksək şərtlər nəzərdə tuta bilər. Rəsmi
         sənədləşmədən əvvəl mühasib və ya hüquqşünasla yoxlayın.

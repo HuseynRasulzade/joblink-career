@@ -56,3 +56,55 @@ details.lc-sg { margin-top: 12px; }
   .panel { border: 0; padding: 0; }
   .calc-page { grid-template-columns: 1fr; }
 }
+
+/* ---- employees, payroll, dialogs ---- */
+.spacer { flex: 1; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 14px; }
+.toolbar .search { min-width: 260px; flex: 1 1 260px; max-width: 420px; }
+.toolbar select { width: auto; }
+.toolbar .field input { width: auto; }
+.main-tabs { align-items: center; }
+.saved { white-space: nowrap; }
+.form-grid.two { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.warn { background: #fff4e0; color: #7a4a00; border: 1px solid #f0d49b; border-radius: 9px; padding: 8px 12px; margin: 8px 0; }
+@media (prefers-color-scheme: dark) { .warn { background: #3a2c10; color: #f3d9a4; border-color: #6b5320; } }
+.warn-text { color: var(--warn); cursor: help; }
+.empty { text-align: center; padding: 24px 8px; }
+.tag { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--line); color: var(--muted); font-size: 12px; }
+table.list { font-size: 14px; }
+table.list th { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+table.list td.r, table.list th.r, .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.list td.strong, .strong { font-weight: 700; }
+table.list td small { display: inline-block; font-size: 12px; }
+table.list tr.left { opacity: 0.65; }
+table.list td.actions, table.list .actions { display: flex; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; border-bottom: 0; }
+table.list td.actions button, .actions button { padding: 4px 9px; font-size: 13px; }
+button.danger { color: #b3261e; }
+table.payroll td:last-child { text-align: right; }
+table.payroll tfoot td { border-bottom: 0; font-weight: 700; background: var(--accent-soft); }
+.admin-table td:last-child { text-align: right; }
+table.list td:last-child { text-align: right; }
+.modal-back { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.modal { background: var(--card); color: var(--ink); border-radius: 14px; padding: 18px 20px; width: min(560px, 100%); max-height: 92vh; overflow: auto; border: 1px solid var(--line); }
+.modal.wide { width: min(860px, 100%); }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.modal-head h3 { margin: 0; font-size: 17px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.modal textarea { font: inherit; }
+.ded { display: grid; grid-template-columns: 1fr 120px 190px auto; gap: 8px; margin-bottom: 8px; }
+@media (max-width: 700px) { .ded { grid-template-columns: 1fr 1fr; } }
+.att-form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 12px; }
+@media (max-width: 760px) { .att-form { grid-template-columns: 1fr 1fr; } }
+.att-buttons { display: flex; gap: 8px; }
+.cal { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin: 8px 0; }
+.cal-day { display: grid; gap: 0; padding: 4px 2px; text-align: center; border-radius: 8px; line-height: 1.15; }
+.cal-day small { color: var(--muted); font-size: 10px; }
+.cal-day b { font-size: 15px; }
+.cal-day span { font-size: 11px; min-height: 13px; color: var(--accent); font-weight: 700; }
+.cal-day.off { background: var(--line); }
+.cal-day.marked { background: var(--accent-soft); border-color: var(--accent); }
+.calc-employee { margin-bottom: 12px; }
+code { font-size: 12px; word-break: break-all; }
+@media print {
+  .app-head, .main-tabs, .toolbar, .modal-back { display: none !important; }
+}
