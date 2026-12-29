@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { monthDays } from "./lib/calendar-az";
+import { monthDays, summarize } from "./lib/calendar-az";
+import { cleanInputs } from "./lib/payroll-calc";
 import { checkCoverage, checkShifts, patternDays, type ShiftTimes } from "./lib/shift-rules";
 import { shiftHours, validTime } from "./lib/shifts";
 import { emptyMonth, type Db, type Employee } from "./lib/model";
@@ -53,6 +54,33 @@ export function Shifts({ db, update, month, setMonth }: { db: Db; update: (fn: (
     if (!e || !brush) return;
     setCells(e.id, patternDays(dates[0], dates[dates.length - 1], pat.work, pat.rest, pat.offset), brush);
   };
+  // Hours a person's shifts add up to against the month's norm: the part above it is overtime, shifts on rest days are rest-day work.
+  const payFigures = (e: Employee) => {
+    const off = new Set(days.filter((d) => d.off).map((d) => d.date));
+    let workdayHours = 0, restHours = 0, night = 0;
+    for (const [d, id] of Object.entries(sh.days[e.id] || {})) {
+      const t = tpl.get(id);
+      if (!d.startsWith(month) || !t) continue;
+      const h = shiftHours(t.start, t.end);
+      night += h.night;
+      if (off.has(d)) restHours += h.hours; else workdayHours += h.hours;
+    }
+    const norm = summarize(days, {}, { start: e.startDate, end: e.status === "left" ? e.endDate : "" }, e.weekHours).hours;
+    const r1 = (n: number) => Math.round(n * 10) / 10;
+    return { overtime: r1(Math.max(0, workdayHours - norm)), rest: r1(restHours), night: r1(night), norm };
+  };
+  const toPayroll = () => {
+    const rows = people.filter((e) => totals(e).count > 0).map((e) => ({ e, ...payFigures(e) }));
+    if (!rows.length) return window.alert("Bu ay üçün növbə qoyulmayıb.");
+    const text = rows.map((r) => `${r.e.name}: artıq iş ${r.overtime} saat, istirahət/bayram günü ${r.rest} saat, gecə ${r.night} saat`).join("\n");
+    if (!window.confirm(`${month} ayı üçün «Aylıq maaş → Əlavələr»ə yazılsın? (Əvvəlki artıq iş, istirahət günü və gecə saatları əvəz olunacaq; mükafat və tutulmalar toxunulmur.)\n\n${text}`)) return;
+    update((d) => {
+      const m = { ...emptyMonth(), ...d.months[month] };
+      const inputs = { ...m.inputs };
+      for (const r of rows) inputs[r.e.id] = cleanInputs({ ...(inputs[r.e.id] || {}), overtimeHours: r.overtime, restDayHours: r.rest, nightHours: r.night });
+      return { ...d, months: { ...d.months, [month]: { ...m, inputs } } };
+    });
+  };
   const departments = [...new Set(people.map((p) => p.department).filter(Boolean))];
   const addTemplate = () => patch((s) => ({ ...s, templates: [...s.templates, { id: crypto.randomUUID(), name: "Yeni növbə", start: "08:00", end: "16:00" }] }));
   const setT = (id: string, f: Partial<{ name: string; start: string; end: string }>) => patch((s) => ({ ...s, templates: s.templates.map((t) => (t.id === id ? { ...t, ...f } : t)) }));
@@ -66,6 +94,7 @@ export function Shifts({ db, update, month, setMonth }: { db: Db; update: (fn: (
           <select value={brush} onChange={(e) => setBrush(e.target.value)}>{sh.templates.map((t) => <option key={t.id} value={t.id}>{t.name} {t.start}–{t.end}</option>)}</select>
         </Field>
         <span className="spacer" />
+        <button type="button" className="secondary" disabled={!people.length} onClick={toPayroll}>Maaşa köçür</button>
         <button type="button" className="secondary" disabled={!people.length} onClick={exportXlsx}>Excel</button>
       </div>
       <details className="shift-tools">
@@ -122,7 +151,7 @@ export function Shifts({ db, update, month, setMonth }: { db: Db; update: (fn: (
         </>
       )}
       {warnings.length > 0 && <div className="warn"><b>{warnings.length} xəbərdarlıq:</b><ul>{warnings.slice(0, 40).map((w, i) => <li key={i}>{w.text}</li>)}</ul>{warnings.length > 40 && <small>… və daha {warnings.length - 40}</small>}</div>}
-      <p className="muted fine-print">Fırçanı seçib xanalara basın (təkrar basanda silinir). × — işçinin həmin gün məzuniyyət/xəstəlik qeydi var. Gecə saatları 22:00–06:00 (Əmək M. 94). Növbələr maaş hesablamasına avtomatik daxil olmur: artıq iş və gecə saatlarını «Aylıq maaş → Əlavələr»də yazın.</p>
+      <p className="muted fine-print">Fırçanı seçib xanalara basın (təkrar basanda silinir). × — işçinin həmin gün məzuniyyət/xəstəlik qeydi var. Gecə saatları 22:00–06:00 (Əmək M. 94). «Maaşa köçür»: növbələrin cəmi aylıq norma saatını keçirsə, artığı artıq iş, istirahət/bayram gününə düşən növbələr istirahət günü işi, 22:00–06:00 hissəsi gecə işi kimi «Aylıq maaş → Əlavələr»ə yazılır (nahar fasiləsi çıxılmır).</p>
     </section>
   );
 }

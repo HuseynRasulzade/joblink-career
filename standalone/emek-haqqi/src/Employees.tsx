@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { newEmployee, type Db, type Employee } from "./lib/model";
-import { employeePay } from "./lib/payroll";
+import { employeePay, vacationBalance } from "./lib/payroll";
+import type { OrderKind } from "./lib/orders";
 import { checkSalary } from "./lib/staff-plan";
 import { Field, Modal, azn, dmy, downloadXlsx } from "./ui";
 
@@ -114,7 +115,7 @@ export function parsePasted(text: string): { people: Employee[]; issues: string[
   return { people, issues };
 }
 
-export function Employees({ db, update }: { db: Db; update: (fn: (d: Db) => Db) => void }) {
+export function Employees({ db, update, openOrder }: { db: Db; update: (fn: (d: Db) => Db) => void; openOrder?: (employeeId: string, kind: OrderKind) => void }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"active" | "left" | "all">("active");
   const [editing, setEditing] = useState<Employee | null>(null);
@@ -128,8 +129,10 @@ export function Employees({ db, update }: { db: Db; update: (fn: (d: Db) => Db) 
       .sort((a, b) => a.name.localeCompare(b.name, "az"));
   }, [db.employees, query, filter]);
   const save = (e: Employee) => {
+    const isNew = !db.employees.some((x) => x.id === e.id);
     update((d) => ({ ...d, employees: d.employees.some((x) => x.id === e.id) ? d.employees.map((x) => (x.id === e.id ? e : x)) : [...d.employees, e] }));
     setEditing(null);
+    if (isNew && openOrder && !db.orders.some((o) => o.employeeId === e.id && o.kind === "hire") && window.confirm(`«${e.name}» üçün işə qəbul əmri hazırlansın?`)) openOrder(e.id, "hire");
   };
   const remove = (e: Employee) => {
     if (!window.confirm(`«${e.name}» silinsin? Bu işçinin bütün aylardakı davamiyyəti və əlavələri də silinəcək. (İşdən çıxan işçini silmək əvəzinə «İşdən çıxıb» vəziyyətinə keçirmək məsləhətdir.)`)) return;
@@ -165,7 +168,7 @@ export function Employees({ db, update }: { db: Db; update: (fn: (d: Db) => Db) 
         <div className="admin-table-wrap">
           <table className="admin-table list">
             <thead>
-              <tr><th>Ad, soyad</th><th>Vəzifə / şöbə</th><th>İşə qəbul</th><th>Maaş</th><th>Net</th><th /></tr>
+              <tr><th>Ad, soyad</th><th>Vəzifə / şöbə</th><th>İşə qəbul</th><th>Maaş</th><th>Net</th><th>Məzuniyyət qalığı</th><th /></tr>
             </thead>
             <tbody>
               {list.map((e) => {
@@ -177,11 +180,12 @@ export function Employees({ db, update }: { db: Db; update: (fn: (d: Db) => Db) 
                     <td>{dmy(e.startDate)}</td>
                     <td className="r">{azn(pay?.gross || 0)}{e.salaryType === "net" && <small className="muted"> (net verilib)</small>}</td>
                     <td className="r">{azn(pay?.net || 0)}</td>
-                    <td className="actions"><button type="button" onClick={() => setEditing(e)}>Düzəliş</button><button type="button" className="danger" onClick={() => remove(e)}>Sil</button></td>
+                    <td className="r">{e.status === "left" ? "—" : `${vacationBalance({ start: e.startDate, end: e.endDate, entitlement: e.vacationDays, used: e.vacationUsed }, new Date().toISOString().slice(0, 10)).remaining} gün`}</td>
+                    <td className="actions">{openOrder && e.status === "active" && <button type="button" onClick={() => openOrder(e.id, "vacation")}>Əmr</button>}<button type="button" onClick={() => setEditing(e)}>Düzəliş</button><button type="button" className="danger" onClick={() => remove(e)}>Sil</button></td>
                   </tr>
                 );
               })}
-              {!list.length && <tr><td colSpan={6} className="muted empty">Bu süzgəcə uyğun işçi yoxdur.</td></tr>}
+              {!list.length && <tr><td colSpan={7} className="muted empty">Bu süzgəcə uyğun işçi yoxdur.</td></tr>}
             </tbody>
           </table>
         </div>

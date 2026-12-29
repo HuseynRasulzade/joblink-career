@@ -3,8 +3,8 @@
 import { monthDays, type CalendarDay } from "./calendar-az.ts";
 import { EMPTY_INPUTS, computePay, dayStatus, isInsuredCode, isVacationCode, vacationCalendarDays, type DayStatus, type PayResult } from "./payroll-calc.ts";
 import { employeePay } from "./payroll.ts";
-import { BENEFIT_MIN_INSURANCE_MONTHS, MATERNITY_BENEFIT_PERCENT, SICK_BENEFIT_PERCENT, unusedLeaveCompensation } from "./hr-calc.ts";
-import { emptyMonth, type Employee, type MonthData } from "./model.ts";
+import { averageMonthlyForLeave, BENEFIT_MIN_INSURANCE_MONTHS, MATERNITY_BENEFIT_PERCENT, SICK_BENEFIT_PERCENT, unusedLeaveCompensation } from "./hr-calc.ts";
+import { emptyMonth, type Db, type Employee, type MonthData } from "./model.ts";
 
 export type MonthPay = {
   employee: Employee;
@@ -15,7 +15,25 @@ export type MonthPay = {
   estimatedAverage: boolean; // leave or benefit is paid from an average that was not given: the current gross is used
   average: number;
   vacationCalendarDays: number;
+  averageMonths: number; // how many earlier months the average was taken from (0 = typed in by hand or unknown)
 };
+
+const addMonths = (month: string, n: number) => {
+  const d = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+};
+// The average monthly pay of the up to 12 months before `month`, from the months the person was employed (Labor Code 140).
+// A month nobody opened counts as worked in full. The pay of past months is figured with today's card (a past raise is not tracked).
+export function historyAverage(db: Db, e: Employee, month: string): { average: number; months: number } | null {
+  const earnings: number[] = [];
+  for (let i = 12; i >= 1; i--) {
+    const m = addMonths(month, -i);
+    if (!employedIn(e, m) || (e.startDate && `${m}-01` < e.startDate.slice(0, 7) + "-01")) continue;
+    earnings.push(payForMonth(e, m, db.months[m]).result.gross);
+  }
+  if (!earnings.length) return null;
+  return { average: averageMonthlyForLeave(earnings).averageMonthly, months: earnings.length };
+}
 
 export const monthRange = (month: string) => {
   const [y, m] = month.split("-").map(Number);
@@ -30,7 +48,7 @@ export const employedIn = (e: Employee, month: string) => {
   return true;
 };
 
-export function payForMonth(e: Employee, month: string, data: MonthData = emptyMonth()): MonthPay {
+export function payForMonth(e: Employee, month: string, data: MonthData = emptyMonth(), auto?: { average: number; months: number } | null): MonthPay {
   const r = monthRange(month);
   const days: CalendarDay[] = monthDays(r.year, r.month);
   const working = days.filter((d) => d.off === "");
@@ -44,7 +62,7 @@ export function payForMonth(e: Employee, month: string, data: MonthData = emptyM
   const insuredDays = vacationCalendarDays(days, insuredOf, true);
   const leaving = left && e.endDate.startsWith(month);
   const given = Number(data.average[e.id]) || 0;
-  const average = given > 0 ? given : gross;
+  const average = given > 0 ? given : auto && auto.average > 0 ? auto.average : gross;
   let annual: { mask: boolean[]; calendarDays: number; averageMonthly: number } | undefined;
   let insured: { averageMonthly: number; calendarDays: number; percent: number; eligible?: boolean | null; cap?: number | null } | undefined;
   let leaveCompensation: { days: number; averageMonthly: number } | undefined;
@@ -79,7 +97,7 @@ export function payForMonth(e: Employee, month: string, data: MonthData = emptyM
     leaveCompensation,
     advances,
   });
-  return { employee: e, gross, result, advances, paid: !!data.paid[e.id], estimatedAverage: (!!annual || !!insured || !!leaveCompensation) && !(given > 0), average, vacationCalendarDays: vacation.calendarDays };
+  return { employee: e, gross, result, advances, paid: !!data.paid[e.id], estimatedAverage: (!!annual || !!insured || !!leaveCompensation) && !(given > 0) && !(auto && auto.months >= 12), average, vacationCalendarDays: vacation.calendarDays, averageMonths: given > 0 ? 0 : auto?.months || 0 };
 }
 
 export type MonthTotals = { gross: number; incomeTax: number; employeeInsurance: number; net: number; deductions: number; advances: number; toPay: number; employerContributions: number; employerCost: number; benefits: number };

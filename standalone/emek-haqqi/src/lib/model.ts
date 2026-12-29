@@ -49,6 +49,7 @@ export type SavedOrder = {
   text: string;
   applied: boolean; // the order's effect (card change, leave marks) was carried out
   appliedNote: string;
+  undo: string; // JSON snapshot taken before the order was applied (empty when nothing was changed)
 };
 
 export type ShiftTemplate = { id: string; name: string; start: string; end: string };
@@ -131,7 +132,7 @@ export function normalizeDb(raw: unknown): Db {
   const orders = (Array.isArray(o.orders) ? o.orders : []).map((r): SavedOrder => {
     const x = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
     const values = (x.values && typeof x.values === "object" ? x.values : {}) as Record<string, unknown>;
-    return { id: str(x.id) || crypto.randomUUID(), number: str(x.number), kind: str(x.kind) as OrderKind, date: str(x.date), employeeId: str(x.employeeId), employeeName: str(x.employeeName), values: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, str(v)])), text: str(x.text), applied: !!x.applied, appliedNote: str(x.appliedNote) };
+    return { id: str(x.id) || crypto.randomUUID(), number: str(x.number), kind: str(x.kind) as OrderKind, date: str(x.date), employeeId: str(x.employeeId), employeeName: str(x.employeeName), values: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, str(v)])), text: str(x.text), applied: !!x.applied, appliedNote: str(x.appliedNote), undo: str(x.undo) };
   });
   const leavePlan = (Array.isArray(o.leavePlan) ? o.leavePlan : []).map((r): ScheduleEntry => {
     const x = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;

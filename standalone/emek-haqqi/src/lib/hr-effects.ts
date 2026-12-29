@@ -103,3 +103,35 @@ export function applyOrder(db: Db, order: SavedOrder): Applied {
     }
   }
 }
+
+type Snapshot = { employee: Employee; marks: Record<string, Record<string, string> | null>; shiftless?: never };
+
+// What the order is about to touch, so that it can be taken back.
+export function snapshotFor(db: Db, order: SavedOrder): string {
+  const e = db.employees.find((x) => x.id === order.employeeId);
+  if (!e) return "";
+  const marks: Snapshot["marks"] = {};
+  const from = order.values.from;
+  const to = order.values.to || order.values.from;
+  if (from && to) for (const d of eachDay(from, to)) marks[d.slice(0, 7)] = db.months[d.slice(0, 7)]?.marks[e.id] ? { ...db.months[d.slice(0, 7)].marks[e.id] } : null;
+  return JSON.stringify({ employee: e, marks } satisfies Snapshot);
+}
+
+export function undoOrder(db: Db, order: SavedOrder): Db | null {
+  if (!order.undo) return null;
+  let snap: Snapshot;
+  try {
+    snap = JSON.parse(order.undo) as Snapshot;
+  } catch {
+    return null;
+  }
+  const months = { ...db.months };
+  for (const [month, marks] of Object.entries(snap.marks)) {
+    const data = { ...emptyMonth(), ...months[month] };
+    const all = { ...data.marks };
+    if (marks) all[snap.employee.id] = marks;
+    else delete all[snap.employee.id];
+    months[month] = { ...data, marks: all };
+  }
+  return { ...db, employees: db.employees.map((x) => (x.id === snap.employee.id ? snap.employee : x)), months };
+}

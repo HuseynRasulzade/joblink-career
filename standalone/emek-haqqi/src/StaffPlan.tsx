@@ -1,11 +1,9 @@
 import { useMemo, useState } from "react";
 import { LEVELS, RATES, RATE_LABEL, bandConflicts, summarize, unitActive, type PlanPerson, type PlanUnit } from "./lib/staff-plan";
-import { employeePay } from "./lib/payroll";
 import type { Db } from "./lib/model";
 import { Field, Modal, azn, downloadXlsx, num2 } from "./ui";
 
-export const planPeople = (db: Db): PlanPerson[] =>
-  db.employees.map((e) => ({ id: e.id, name: e.name, department: e.department, section: e.section, position: e.position, status: e.status, gross: e.salary > 0 ? employeePay(e.salary, e.salaryType, e.sector, e.taxReduction).gross : 0 }));
+import { planPeople } from "./lib/home-items";
 
 const blank = (): PlanUnit => ({ id: crypto.randomUUID(), department: "", section: "", position: "", planned: 1, rate: 1, salaryMin: 0, salaryMax: 0, level: "", startMonth: "", endMonth: "" });
 

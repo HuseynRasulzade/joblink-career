@@ -12,8 +12,11 @@ import { Timesheet } from "./Timesheet";
 import { Documents } from "./Documents";
 import { StaffPlan } from "./StaffPlan";
 import { Shifts } from "./Shifts";
+import { Home } from "./Home";
+import type { OrderKind } from "./lib/orders";
 
 const TABS = [
+  { id: "home", label: "Ana səhifə" },
   { id: "employees", label: "İşçilər" },
   { id: "orders", label: "Kadr əmrləri" },
   { id: "leave", label: "Məzuniyyət qrafiki" },
@@ -28,11 +31,13 @@ const TABS = [
 ] as const;
 
 export default function App() {
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("employees");
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("home");
   const [db, setDb] = useState<Db | null>(null);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [month, setMonth] = useState(currentMonth());
+  const [draft, setDraft] = useState<{ employeeId: string; kind: OrderKind } | null>(null);
+  const openOrder = useCallback((employeeId: string, kind: OrderKind) => { setDraft({ employeeId, kind }); setTab("orders"); }, []);
   const ready = useRef(false);
   useEffect(() => {
     loadDb().then(({ db: loaded, error: problem }) => {
@@ -72,8 +77,9 @@ export default function App() {
           <span className="spacer" />
           <small className="muted saved">{saved}</small>
         </div>
-        {tab === "employees" && <Employees db={db} update={update} />}
-        {tab === "orders" && <Orders db={db} update={update} />}
+        {tab === "home" && <Home db={db} go={(t) => setTab(t as typeof tab)} />}
+        {tab === "employees" && <Employees db={db} update={update} openOrder={openOrder} />}
+        {tab === "orders" && <Orders key={draft ? draft.employeeId + draft.kind : "list"} db={db} update={update} draft={draft} clearDraft={() => setDraft(null)} />}
         {tab === "leave" && <LeavePlan db={db} update={update} />}
         {tab === "timesheet" && <Timesheet db={db} update={update} month={month} setMonth={setMonth} />}
         {tab === "shifts" && <Shifts db={db} update={update} month={month} setMonth={setMonth} />}

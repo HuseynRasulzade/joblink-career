@@ -139,3 +139,12 @@ table.shift-grid .cell { width: 100%; min-width: 26px; height: 26px; border: 0; 
 table.shift-grid td.gone { background: #fde2e0; }
 .pattern { align-items: end; }
 .warn ul { margin: 6px 0 0; padding-left: 18px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tile { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: grid; }
+.tile b { font-size: 24px; }
+.tile span { color: var(--muted); font-size: 13px; }
+ul.todo { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+ul.todo li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-left: 4px solid var(--line); background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; }
+ul.todo li.bad { border-color: #b3261e; }
+ul.todo li.warn { border-color: #d98a00; }
+ul.todo li.info { border-color: var(--accent); }

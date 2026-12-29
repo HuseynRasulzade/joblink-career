@@ -3,7 +3,7 @@ import { ATTENDANCE_CODES, attendanceCode, monthDays } from "./lib/calendar-az";
 import { cleanInputs, paymentDate, type OtherDeduction } from "./lib/payroll-calc";
 import { payslipHtml, monthLabel, type SlipData } from "./lib/payslip-html";
 import { emptyMonth, type Db, type Employee, type MonthData } from "./lib/model";
-import { employedIn, monthRange, payForMonth, totalsOf, type MonthPay } from "./lib/payroll-month";
+import { employedIn, historyAverage, monthRange, payForMonth, totalsOf, type MonthPay } from "./lib/payroll-month";
 import { Field, Modal, azn, dmy, downloadXlsx, num2, printHtml } from "./ui";
 
 export const currentMonth = () => new Date().toISOString().slice(0, 7);
@@ -22,7 +22,7 @@ function slipOf(db: Db, p: MonthPay, month: string): SlipData {
     row: {
       name: e.name, position: e.position, department: e.department, startDate: e.startDate, fin: e.fin, iban: e.iban,
       monthlySalary: p.gross, weekHours: e.weekHours, advances: x.advances, salaryPaid, outstanding: Math.max(0, Math.round((x.toPay - salaryPaid) * 100) / 100),
-      annual: x.vacationDays > 0 ? { months: 12, estimated: p.estimatedAverage, averageMonthly: p.average, calendarDays: p.vacationCalendarDays } : null,
+      annual: x.vacationDays > 0 ? { months: p.averageMonths || 12, estimated: p.estimatedAverage, averageMonthly: p.average, calendarDays: p.vacationCalendarDays } : null,
       inputs: { overtimeHours: 0, restDayHours: 0, restDayWithinNorm: true, nightHours: 0, nightPercent: 0, note: "", ...(db.months[month]?.inputs[e.id] as object | undefined) },
       payments: [],
       result: x,
@@ -119,7 +119,7 @@ function ExtrasModal({ employee, month, data, onSave, onClose }: { employee: Emp
         <label className="check-row"><input type="checkbox" checked={restWithin} onChange={(e) => setRestWithin(e.target.checked)} /> İstirahət günü işi norma daxilindədir</label>
         <Field label="Gecə işi (saat)"><input type="number" min={0} step="0.5" value={night} onChange={(e) => setNight(Number(e.target.value))} /></Field>
         <Field label="Ödənilmiş avans (AZN)"><input type="number" min={0} step="0.01" value={advance} onChange={(e) => setAdvance(Number(e.target.value))} /></Field>
-        <Field label="Əvvəlki 12 ayın orta aylıq maaşı (AZN, məzuniyyət və müavinət üçün; boşdursa cari gross götürülür)"><input type="number" min={0} step="0.01" value={average} onChange={(e) => setAverage(Number(e.target.value))} /></Field>
+        <Field label="Əvvəlki 12 ayın orta aylıq maaşı (AZN; boşdursa proqram işlədiyi əvvəlki aylardan hesablayır)"><input type="number" min={0} step="0.01" value={average} onChange={(e) => setAverage(Number(e.target.value))} /></Field>
       </div>
       <h4>Tutulmalar</h4>
       {deductions.map((d, i) => (
@@ -148,7 +148,7 @@ export function Payroll({ db, update, month, setMonth }: { db: Db; update: (fn: 
   const [att, setAtt] = useState<Employee | null>(null);
   const [extras, setExtras] = useState<Employee | null>(null);
   const data = db.months[month] || emptyMonth();
-  const rows = useMemo(() => db.employees.filter((e) => employedIn(e, month) && e.salary > 0).sort((a, b) => a.name.localeCompare(b.name, "az")).map((e) => payForMonth(e, month, data)), [db.employees, month, data]);
+  const rows = useMemo(() => db.employees.filter((e) => employedIn(e, month) && e.salary > 0).sort((a, b) => a.name.localeCompare(b.name, "az")).map((e) => payForMonth(e, month, data, historyAverage(db, e, month))), [db.employees, db.months, month, data]);
   const missingSalary = db.employees.filter((e) => employedIn(e, month) && !(e.salary > 0));
   const totals = totalsOf(rows);
   const patch = (fn: (m: MonthData) => MonthData) => update((d) => ({ ...d, months: { ...d.months, [month]: fn({ ...emptyMonth(), ...d.months[month] }) } }));
@@ -238,7 +238,7 @@ export function Payroll({ db, update, month, setMonth }: { db: Db; update: (fn: 
       {rows.length > 0 && (
         <p className="muted fine-print">
           İşəgötürənin sığorta payları: {azn(totals.employerContributions)}. Gəlir vergisi {azn(totals.incomeTax)}, işçi sığortası {azn(totals.employeeInsurance)}.
-          {rows.some((p) => p.estimatedAverage) && " Məzuniyyət və müavinət haqqı üçün orta maaş verilməyibsə, cari gross götürülür (təxmini): «Əlavələr»də düzəldin."}
+          {rows.some((p) => p.estimatedAverage) && " Məzuniyyət və müavinət haqqı üçün orta maaş əvvəlki 12 aydan (12 ay yoxdursa, olan aylardan) hesablanır; keçmişdə maaş dəyişibsə «Əlavələr»də orta maaşı əl ilə yazın."}
           {totals.benefits > 0 && ` Sosial sığortanın ödədiyi müavinətlər (maaşa daxil deyil): ${azn(totals.benefits)}.`}
         </p>
       )}

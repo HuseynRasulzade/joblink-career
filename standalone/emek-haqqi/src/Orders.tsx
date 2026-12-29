@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { applyOrder, kindOf, nextOrderNumber, vacationEnd } from "./lib/hr-effects";
+import { applyOrder, kindOf, nextOrderNumber, snapshotFor, undoOrder, vacationEnd } from "./lib/hr-effects";
 import { ORDER_KINDS, UNPAID_REASONS, buildOrder, leaveDays, type OrderInput, type OrderKind } from "./lib/orders";
 import type { Db, Employee, SavedOrder } from "./lib/model";
 import { Field, Modal, dmy, downloadXlsx, printHtml } from "./ui";
@@ -35,7 +35,7 @@ function printOrder(db: Db, o: SavedOrder) {
 <p class="t">${esc(head)}</p>${rest.map((p, i) => `<p${i === 1 ? ' class="t"' : ""}>${esc(p)}</p>`).join("")}<p class="sig">${esc(built.signature)}</p><p class="n">Bu mətn layihədir; hüquqi əsaslar Əmək Məcəlləsinə görə yoxlanmalıdır.</p></body></html>`);
 }
 
-function NewOrder({ db, update, onClose, initial }: { db: Db; update: (fn: (d: Db) => Db) => void; onClose: () => void; initial?: { employeeId?: string; kind?: OrderKind } }) {
+export function NewOrder({ db, update, onClose, initial }: { db: Db; update: (fn: (d: Db) => Db) => void; onClose: () => void; initial?: { employeeId?: string; kind?: OrderKind } }) {
   const people = db.employees.filter((e) => e.status === "active").sort((a, b) => a.name.localeCompare(b.name, "az"));
   const [empId, setEmpId] = useState(initial?.employeeId || people[0]?.id || "");
   const [kind, setKind] = useState<OrderKind>(initial?.kind || "vacation");
@@ -56,7 +56,7 @@ function NewOrder({ db, update, onClose, initial }: { db: Db; update: (fn: (d: D
     if (!e || problem) return;
     const values = { ...v };
     if (kind === "vacation" && preview) values.to = preview.end;
-    const saved: SavedOrder = { id: crypto.randomUUID(), number: num, kind, date, employeeId: e.id, employeeName: e.name, values, text, applied: false, appliedNote: "" };
+    const saved: SavedOrder = { id: crypto.randomUUID(), number: num, kind, date, employeeId: e.id, employeeName: e.name, values, text, applied: false, appliedNote: "", undo: "" };
     update((d) => ({ ...d, orders: [saved, ...d.orders] }));
     onClose();
   };
@@ -105,8 +105,8 @@ function NewOrder({ db, update, onClose, initial }: { db: Db; update: (fn: (d: D
   );
 }
 
-export function Orders({ db, update }: { db: Db; update: (fn: (d: Db) => Db) => void }) {
-  const [creating, setCreating] = useState(false);
+export function Orders({ db, update, draft, clearDraft }: { db: Db; update: (fn: (d: Db) => Db) => void; draft?: { employeeId: string; kind: OrderKind } | null; clearDraft?: () => void }) {
+  const [creating, setCreating] = useState(!!draft);
   const [query, setQuery] = useState("");
   const [state, setState] = useState<"all" | "open" | "applied">("all");
   const list = useMemo(() => {
@@ -116,11 +116,19 @@ export function Orders({ db, update }: { db: Db; update: (fn: (d: Db) => Db) => 
   const apply = (o: SavedOrder) => {
     const r = applyOrder(db, o);
     if ("error" in r) return window.alert(r.error);
-    if (!window.confirm(`Əmr işçinin kartına tətbiq olunsun?\n\n${r.note}\n\nBu əməliyyatı geri qaytarmaq üçün kartı əl ilə düzəltmək lazım olacaq.`)) return;
+    if (!window.confirm(`Əmr işçinin kartına tətbiq olunsun?\n\n${r.note}\n\n(«Geri götür» düyməsi ilə əmri ləğv edə bilərsiniz.)`)) return;
     update((d) => {
       const again = applyOrder(d, o);
       if ("error" in again) return d;
-      return { ...again.db, orders: again.db.orders.map((x) => (x.id === o.id ? { ...x, applied: true, appliedNote: again.note } : x)) };
+      const undo = snapshotFor(d, o);
+      return { ...again.db, orders: again.db.orders.map((x) => (x.id === o.id ? { ...x, applied: true, appliedNote: again.note, undo } : x)) };
+    });
+  };
+  const revert = (o: SavedOrder) => {
+    if (!window.confirm(`Əmr ${o.number} geri götürülsün? İşçi kartı və davamiyyət əmrdən əvvəlki vəziyyətə qayıdacaq (bu əmrdən sonra kartda və ya həmin günlərdə etdiyiniz dəyişikliklər də itəcək).`)) return;
+    update((d) => {
+      const back = undoOrder(d, o);
+      return back ? { ...back, orders: back.orders.map((x) => (x.id === o.id ? { ...x, applied: false, appliedNote: "", undo: "" } : x)) } : d;
     });
   };
   return (
@@ -147,6 +155,7 @@ export function Orders({ db, update }: { db: Db; update: (fn: (d: Db) => Db) => 
                   <td className="actions">
                     <button type="button" onClick={() => printOrder(db, o)}>Çap</button>
                     {!o.applied && <button type="button" onClick={() => apply(o)}>Tətbiq et</button>}
+                    {o.applied && o.undo && <button type="button" onClick={() => revert(o)}>Geri götür</button>}
                     <button type="button" className="danger" onClick={() => window.confirm(`Əmr ${o.number} reyestrdən silinsin? (Artıq tətbiq olunmuş dəyişikliklər geri qayıtmır.)`) && update((d) => ({ ...d, orders: d.orders.filter((x) => x.id !== o.id) }))}>Sil</button>
                   </td>
                 </tr>
@@ -157,7 +166,7 @@ export function Orders({ db, update }: { db: Db; update: (fn: (d: Db) => Db) => 
         </div>
       )}
       <p className="muted fine-print">«Tətbiq et»: keçirmə, maaş, ad və xitam əmrləri işçi kartını dəyişir; məzuniyyət, xəstəlik, ezamiyyət və s. əmrləri günləri davamiyyətdə işarələyir ki, maaş hesablamasına düşsün.</p>
-      {creating && <NewOrder db={db} update={update} onClose={() => setCreating(false)} />}
+      {creating && <NewOrder db={db} update={update} initial={draft || undefined} onClose={() => { setCreating(false); clearDraft?.(); }} />}
     </section>
   );
 }
