@@ -13,6 +13,9 @@ import { Documents } from "./Documents";
 import { StaffPlan } from "./StaffPlan";
 import { Shifts } from "./Shifts";
 import { Home } from "./Home";
+import { ExcelPage } from "./ExcelPage";
+import { CalendarPage } from "./CalendarPage";
+import { setCompanyCalendar } from "./lib/calendar-az";
 import { UpdateBar } from "./UpdateBar";
 import type { OrderKind } from "./lib/orders";
 
@@ -26,6 +29,8 @@ const TABS = [
   { id: "plan", label: "Ştat planı" },
   { id: "docs", label: "Sənədlər" },
   { id: "structure", label: "Struktur" },
+  { id: "calendar", label: "İstehsalat təqvimi" },
+  { id: "excel", label: "Excel" },
   { id: "payroll", label: "Aylıq maaş" },
   { id: "calc", label: "Hesablayıcılar" },
   { id: "settings", label: "Ayarlar" },
@@ -58,6 +63,7 @@ export default function App() {
   const update = useCallback((fn: (d: Db) => Db) => setDb((d) => (d ? fn(d) : d)), []);
   const replace = useCallback((d: Db) => { ready.current = true; setError(""); setDb(d); }, []);
   if (!db) return <p className="muted app-main">Yüklənir…</p>;
+  setCompanyCalendar(db.calendar);
   return (
     <>
       <header className="app-head">
@@ -86,6 +92,8 @@ export default function App() {
         {tab === "timesheet" && <Timesheet db={db} update={update} month={month} setMonth={setMonth} />}
         {tab === "shifts" && <Shifts db={db} update={update} month={month} setMonth={setMonth} />}
         {tab === "plan" && <StaffPlan db={db} update={update} />}
+        {tab === "calendar" && <CalendarPage db={db} update={update} />}
+        {tab === "excel" && <ExcelPage db={db} update={update} month={month} />}
         {tab === "docs" && <Documents db={db} />}
         {tab === "structure" && <Structure db={db} update={update} />}
         {tab === "payroll" && <Payroll db={db} update={update} month={month} setMonth={setMonth} />}

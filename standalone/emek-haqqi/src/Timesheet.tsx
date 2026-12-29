@@ -9,7 +9,7 @@ import { Field, downloadXlsx, printHtml } from "./ui";
 export function Timesheet({ db, update, month, setMonth }: { db: Db; update: (fn: (d: Db) => Db) => void; month: string; setMonth: (m: string) => void }) {
   const [edit, setEdit] = useState<Employee | null>(null);
   const r = monthRange(month);
-  const days = useMemo(() => monthDays(r.year, r.month), [r.year, r.month]);
+  const days = useMemo(() => monthDays(r.year, r.month), [r.year, r.month, db.calendar]);
   const data = db.months[month] || emptyMonth();
   const rows = db.employees.filter((e) => employedIn(e, month)).sort((a, b) => a.name.localeCompare(b.name, "az")).map((e) => ({ e, s: summarize(days, data.marks[e.id] || {}, { start: e.startDate, end: e.status === "left" ? e.endDate : "" }, e.weekHours) }));
   const cell = (e: Employee, date: string, off: boolean) => {

@@ -3,6 +3,7 @@ import { ATTENDANCE_CODES, attendanceCode, monthDays } from "./lib/calendar-az";
 import { cleanInputs, paymentDate, type OtherDeduction } from "./lib/payroll-calc";
 import { payslipHtml, monthLabel, type SlipData } from "./lib/payslip-html";
 import { emptyMonth, type Db, type Employee, type MonthData } from "./lib/model";
+import { checkPayroll, type CheckRow } from "./lib/payroll-check";
 import { employedIn, historyAverage, monthRange, payForMonth, totalsOf, type MonthPay } from "./lib/payroll-month";
 import { Field, Modal, azn, dmy, downloadXlsx, num2, printHtml } from "./ui";
 
@@ -148,7 +149,14 @@ export function Payroll({ db, update, month, setMonth }: { db: Db; update: (fn: 
   const [att, setAtt] = useState<Employee | null>(null);
   const [extras, setExtras] = useState<Employee | null>(null);
   const data = db.months[month] || emptyMonth();
-  const rows = useMemo(() => db.employees.filter((e) => employedIn(e, month) && e.salary > 0).sort((a, b) => a.name.localeCompare(b.name, "az")).map((e) => payForMonth(e, month, data, historyAverage(db, e, month))), [db.employees, db.months, month, data]);
+  const rows = useMemo(() => db.employees.filter((e) => employedIn(e, month) && e.salary > 0).sort((a, b) => a.name.localeCompare(b.name, "az")).map((e) => payForMonth(e, month, data, historyAverage(db, e, month))), [db.employees, db.months, db.calendar, month, data]);
+  const prevMonth = (() => { const d = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 2, 1)); return d.toISOString().slice(0, 7); })();
+  const toCheck = (p: MonthPay): CheckRow => ({ employeeId: p.employee.id, name: p.employee.name, monthlySalary: p.gross, payMethod: "bank", iban: p.employee.iban, card: "", status: p.employee.status, result: { gross: p.result.gross, net: p.result.net, toPay: p.result.toPay, advanceExcess: p.result.advanceExcess, workedDays: p.result.workedDays, paidLeaveDays: p.result.paidLeaveDays, downtimeDays: p.result.downtimeDays, benefitDays: p.result.benefitDays, unpaidDays: p.result.unpaidDays, normDays: p.result.normDays } });
+  const check = useMemo(() => {
+    const before = db.employees.filter((e) => employedIn(e, prevMonth) && e.salary > 0).map((e) => toCheck(payForMonth(e, prevMonth, db.months[prevMonth])));
+    return checkPayroll(rows.map(toCheck), before.length ? before : null);
+  }, [rows, db.employees, db.months, prevMonth]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [showCheck, setShowCheck] = useState(true);
   const missingSalary = db.employees.filter((e) => employedIn(e, month) && !(e.salary > 0));
   const totals = totalsOf(rows);
   const patch = (fn: (m: MonthData) => MonthData) => update((d) => ({ ...d, months: { ...d.months, [month]: fn({ ...emptyMonth(), ...d.months[month] }) } }));
@@ -233,6 +241,14 @@ export function Payroll({ db, update, month, setMonth }: { db: Db; update: (fn: 
               </tr>
             </tfoot>
           </table>
+        </div>
+      )}
+      {check.findings.length > 0 && (
+        <div className={`warn${check.findings.some((f) => f.level === "error") ? " bad" : ""}`}>
+          <b>Hesablamanın yoxlanması: {check.findings.filter((f) => f.level === "error").length} xəta, {check.findings.filter((f) => f.level === "warn").length} xəbərdarlıq, {check.findings.filter((f) => f.level === "info").length} məlumat</b>{" "}
+          <button type="button" className="ghost" onClick={() => setShowCheck(!showCheck)}>{showCheck ? "Gizlət" : "Göstər"}</button>
+          {showCheck && <ul>{check.findings.map((f, i) => <li key={i}>{f.level === "error" ? "⛔" : f.level === "warn" ? "⚠" : "ℹ"} <b>{f.name}:</b> {f.text}</li>)}</ul>}
+          {check.totals.change !== null && <small>Cəmi gross əvvəlki aya görə {check.totals.change > 0 ? "+" : ""}{check.totals.change}% ({num2(check.totals.previousGross || 0)} → {num2(check.totals.gross)} AZN).</small>}
         </div>
       )}
       {rows.length > 0 && (

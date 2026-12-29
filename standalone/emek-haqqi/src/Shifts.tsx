@@ -10,7 +10,7 @@ import { Field, downloadXlsx } from "./ui";
 export function Shifts({ db, update, month, setMonth }: { db: Db; update: (fn: (d: Db) => Db) => void; month: string; setMonth: (m: string) => void }) {
   const sh = db.shifts;
   const r = monthRange(month);
-  const days = useMemo(() => monthDays(r.year, r.month), [r.year, r.month]);
+  const days = useMemo(() => monthDays(r.year, r.month), [r.year, r.month, db.calendar]);
   const people = db.employees.filter((e) => employedIn(e, month) && e.status === "active").sort((a, b) => a.name.localeCompare(b.name, "az"));
   const tpl = new Map(sh.templates.map((t) => [t.id, t]));
   const [brush, setBrush] = useState(sh.templates[0]?.id || "");

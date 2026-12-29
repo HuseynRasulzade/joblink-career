@@ -97,8 +97,12 @@ export type CalendarDay = {
   short: boolean;
 };
 
+// The company's own days off and working days: set once by the program, used by every month calculation below.
+let activeOverrides: CalendarOverride[] = [];
+export const setCompanyCalendar = (list: CalendarOverride[]) => { activeOverrides = list; };
+
 // The days of a month with what is off on each: weekends, holidays, moved days and the company's own changes.
-export function monthDays(year: number, month: number, overrides: CalendarOverride[] = []): CalendarDay[] {
+export function monthDays(year: number, month: number, overrides: CalendarOverride[] = activeOverrides): CalendarDay[] {
   const off = daysOff(year);
   const nextYearOff = month === 12 ? daysOff(year + 1) : off;
   const own = new Map(overrides.map((o) => [o.day, o]));
@@ -226,7 +230,7 @@ export type MonthSummary = {
   paidHours: number; // hours paid: a shortened day is paid in full
 };
 
-export function yearCalendar(year: number, overrides: CalendarOverride[] = []): MonthSummary[] {
+export function yearCalendar(year: number, overrides: CalendarOverride[] = activeOverrides): MonthSummary[] {
   return Array.from({ length: 12 }, (_, i) => {
     const month = i + 1;
     const prefix = `${year}-${String(month).padStart(2, "0")}-`;

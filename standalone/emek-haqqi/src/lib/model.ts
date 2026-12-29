@@ -5,6 +5,7 @@ import type { PayInputs } from "./payroll-calc.ts";
 import type { ScheduleEntry } from "./leave-schedule.ts";
 import type { OrderKind } from "./orders.ts";
 import type { PlanUnit } from "./staff-plan.ts";
+import type { CalendarOverride } from "./calendar-az.ts";
 
 export type Employee = {
   id: string;
@@ -81,11 +82,12 @@ export type Db = {
   leavePlan: ScheduleEntry[];
   staffPlan: PlanUnit[];
   shifts: Shifts;
+  calendar: CalendarOverride[]; // the company's own days off / working days
   months: Record<string, MonthData>;
 };
 
 export const emptyMonth = (): MonthData => ({ marks: {}, inputs: {}, advances: {}, average: {}, paid: {} });
-export const emptyDb = (): Db => ({ version: 1, company: { name: "", voen: "", address: "", payDay: 15, director: "", directorTitle: "Direktor", city: "Bakı" }, employees: [], structure: { departments: [], positions: [] }, orders: [], leavePlan: [], staffPlan: [], shifts: emptyShifts(), months: {} });
+export const emptyDb = (): Db => ({ version: 1, company: { name: "", voen: "", address: "", payDay: 15, director: "", directorTitle: "Direktor", city: "Bakı" }, employees: [], structure: { departments: [], positions: [] }, orders: [], leavePlan: [], staffPlan: [], shifts: emptyShifts(), calendar: [], months: {} });
 export const newEmployee = (): Employee => ({
   id: crypto.randomUUID(), name: "", fin: "", position: "", department: "", startDate: new Date().toISOString().slice(0, 10), endDate: "", status: "active",
   salary: 0, salaryType: "gross", sector: "private", taxReduction: 0, weekHours: 40, iban: "", nightPercent: 0, vacationDays: 21, vacationUsed: 0, insuranceBefore: 0, note: "",
@@ -144,6 +146,10 @@ export function normalizeDb(raw: unknown): Db {
     employees, structure, orders, leavePlan, months,
     staffPlan: normalizePlan(o.staffPlan),
     shifts: normalizeShifts(o.shifts),
+    calendar: (Array.isArray(o.calendar) ? o.calendar : []).map((r): CalendarOverride => {
+      const x = (r && typeof r === "object" ? r : {}) as Record<string, unknown>;
+      return { day: text(x.day), kind: x.kind === "work" ? "work" : x.kind === "short" ? "short" : "off", label: text(x.label) };
+    }).filter((c) => /^\d{4}-\d{2}-\d{2}$/.test(c.day)),
   };
 }
 
