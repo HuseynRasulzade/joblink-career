@@ -133,12 +133,11 @@ import dynamic from "next/dynamic";
 
 import WorkplacePage from "./WorkplacePage";
 import PayrollPage from "./PayrollPage";
-import { HIDDEN_HR_PAGES, HR_MODULES, KADR_APP, KADR_APP_HIDDEN, inModule, moduleOf, type HrModule } from "@/lib/hr-modules";
+import { HIDDEN_HR_PAGES, HR_MODULES, inModule, moduleOf, type HrModule } from "@/lib/hr-modules";
 import PeopleOps from "./PeopleOps";
 import AtsAnalytics from "./AtsAnalytics";
 import GuidePage from "./GuidePage";
 import Landing from "./Landing";
-import KadrGate from "./KadrGate";
 import SiteNotice from "./SiteNotice";
 import GateNav from "./GateNav";
 import ThemeToggle from "./ThemeToggle";
@@ -387,7 +386,7 @@ const sharedVacancy = () => typeof window !== "undefined" && !!new URLSearchPara
 export default function Joblink() {
   const [page, setPage] = useState("overview");
   // The employer panel shows one of its two programs at a time: recruitment or HR operations.
-  const [hrMode, setHrMode] = useState<HrModule>(KADR_APP ? "ops" : "recruit");
+  const [hrMode, setHrMode] = useState<HrModule>("recruit");
   // Headings of the HR menu the person has closed (remembered in this browser).
   const [closedGroups, setClosedGroups] = useState<string[]>(() => {
     try { return JSON.parse(window.localStorage.getItem("joblink.closedNav") || "[]") as string[]; } catch { return []; }
@@ -548,7 +547,6 @@ export default function Joblink() {
   }, [companyMe, page, hr]);
   useEffect(() => {
     try {
-      if (KADR_APP) return;
       const saved = window.localStorage.getItem("joblink.hrMode");
       // A page opened by a link decides the program; otherwise the last one used comes back.
       if ((saved === "recruit" || saved === "ops") && moduleOf(window.location.hash.slice(1)) === "both") setHrMode(saved);
@@ -566,7 +564,6 @@ export default function Joblink() {
   const hrVisible = hrNav.filter(
     (item) =>
       !HIDDEN_HR_PAGES.has(item.id) &&
-      !(KADR_APP && KADR_APP_HIDDEN.has(item.id)) &&
       !(item.id === "hr-proposals" && companyMe?.role === "auditor") &&
       // The hiring analytics show candidate names: the hiring roles only.
       !(item.id === "hr-ats" && companyMe && !["owner", "director", "hr", "recruiter"].includes(companyMe.role)) &&
@@ -1809,7 +1806,6 @@ export default function Joblink() {
   if (!signedIn) {
     return localizeTree(
       <LocalizeContext.Provider value={(node) => localizeTree(node)}>
-      {KADR_APP ? null : (
       <GateNav
         onAuth={openAuth}
         language={language}
@@ -1818,9 +1814,8 @@ export default function Joblink() {
           localStorage.setItem("joblink-language", next);
         }}
       />
-      )}
       <main className="auth-gate" id="top">
-        {KADR_APP ? <KadrGate onAuth={openAuth} /> : <GateHero />}
+        <GateHero />
         {(authShown || Boolean(resetToken)) && (
         <div className="auth-modal" role="dialog" aria-modal="true">
         <button type="button" className="auth-modal-backdrop" tabIndex={-1} aria-label="Close" onClick={() => setAuthShown(false)} />
@@ -1862,7 +1857,7 @@ export default function Joblink() {
         </div>
         )}
       </main>
-      {KADR_APP ? null : <Landing onAuth={openAuth} />}
+      <Landing onAuth={openAuth} />
       </LocalizeContext.Provider>,
     );
   }
@@ -1879,7 +1874,7 @@ export default function Joblink() {
             go(admin ? "admin-overview" : hr ? "hr-overview" : "overview")
           }
         >
-          <BrandMark />{KADR_APP ? "kadr" : "jobmatch"}
+          <BrandMark />jobmatch
         </a>
         <div className="workspace">
           <span>
@@ -1901,12 +1896,12 @@ export default function Joblink() {
               {admin
                 ? "Platforma nəzarəti"
                 : hr
-                  ? (KADR_APP ? "Kadr və əmək haqqı" : "Komandanızı böyüdün")
+                  ? "Komandanızı böyüdün"
                   : "Karyeranızın növbəti addımı"}
             </small>
           </div>
         </div>
-        {hr && !KADR_APP ? (
+        {hr ? (
           <div className="hr-modes" role="group" aria-label="Proqram bölməsi">
             {(Object.keys(HR_MODULES) as HrModule[]).map((mode) => (
               <button

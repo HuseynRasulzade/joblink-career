@@ -1,5 +1,4 @@
 "use client";
-import { KADR_APP } from "@/lib/hr-modules";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Building2, LockKeyhole, UserPlus, UserRound } from "lucide-react";
 import { Field } from "./components";
@@ -90,7 +89,7 @@ export default function AccountLogin({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
-  const [role, setRole] = useState<"candidate" | "company">(KADR_APP ? "company" : "candidate");
+  const [role, setRole] = useState<"candidate" | "company">("candidate");
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -199,7 +198,7 @@ export default function AccountLogin({
         <LockKeyhole size={28} />
       </div>
       <h3>
-        {view === "verify" ? "E-poçtunuzu təsdiqləyin" : register ? (KADR_APP ? "Kadr hesabınızı yaradın" : "JobMatch hesabınızı yaradın") : "Hesabınıza daxil olun"}
+        {view === "verify" ? "E-poçtunuzu təsdiqləyin" : register ? "JobMatch hesabınızı yaradın" : "Hesabınıza daxil olun"}
       </h3>
       <p>
         E-poçt və şifrənizlə istənilən müasir brauzerdən daxil ola bilərsiniz.
@@ -251,7 +250,6 @@ export default function AccountLogin({
       >
         {register && (
           <>
-            {!KADR_APP && (
             <div className="account-role-picker" role="radiogroup" aria-label="Hesab növü">
               <button
                 type="button"
@@ -274,7 +272,6 @@ export default function AccountLogin({
                 <span><b>Şirkət</b><small>Vakansiya yaradın və namizədləri idarə edin</small></span>
               </button>
             </div>
-            )}
             <Field label={role === "company" ? "Şirkətin adı" : "Ad və soyad"}>
               <input
                 autoComplete={role === "company" ? "organization" : "name"}

@@ -46,8 +46,3 @@ yarn-error.log*
 wrangler.local.json
 .dev.vars
 azericard-keys/
-
-# built release archives
-/release/
-/standalone/kadr-app/node_modules/
-/standalone/kadr-app/.build/
