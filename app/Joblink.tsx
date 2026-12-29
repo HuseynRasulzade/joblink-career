@@ -138,6 +138,7 @@ import PeopleOps from "./PeopleOps";
 import AtsAnalytics from "./AtsAnalytics";
 import GuidePage from "./GuidePage";
 import Landing from "./Landing";
+import KadrGate from "./KadrGate";
 import SiteNotice from "./SiteNotice";
 import GateNav from "./GateNav";
 import ThemeToggle from "./ThemeToggle";
@@ -1808,6 +1809,7 @@ export default function Joblink() {
   if (!signedIn) {
     return localizeTree(
       <LocalizeContext.Provider value={(node) => localizeTree(node)}>
+      {KADR_APP ? null : (
       <GateNav
         onAuth={openAuth}
         language={language}
@@ -1816,8 +1818,9 @@ export default function Joblink() {
           localStorage.setItem("joblink-language", next);
         }}
       />
+      )}
       <main className="auth-gate" id="top">
-        <GateHero />
+        {KADR_APP ? <KadrGate onAuth={openAuth} /> : <GateHero />}
         {(authShown || Boolean(resetToken)) && (
         <div className="auth-modal" role="dialog" aria-modal="true">
         <button type="button" className="auth-modal-backdrop" tabIndex={-1} aria-label="Close" onClick={() => setAuthShown(false)} />
@@ -1859,7 +1862,7 @@ export default function Joblink() {
         </div>
         )}
       </main>
-      <Landing onAuth={openAuth} />
+      {KADR_APP ? null : <Landing onAuth={openAuth} />}
       </LocalizeContext.Provider>,
     );
   }
