@@ -1,0 +1,58 @@
+:root {
+  --bg: #f4f6f5; --card: #fff; --ink: #17332b; --muted: #5b6b63; --line: #dfe8e3; --accent: #147b70; --accent-ink: #fff; --accent-soft: #e4f2ef; --warn: #b4690e;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #101816; --card: #172420; --ink: #e8f1ed; --muted: #9fb2aa; --line: #2a3b35; --accent: #2aa595; --accent-ink: #06201b; --accent-soft: #1d332e; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.app-head { padding: 22px 28px 8px; max-width: 1100px; margin: 0 auto; }
+.app-head h1 { margin: 0 0 4px; font-size: 24px; }
+.app-head p { margin: 0; color: var(--muted); }
+.app-main { max-width: 1100px; margin: 0 auto; padding: 12px 28px 28px; }
+.app-foot { text-align: center; color: var(--muted); padding: 12px 0 24px; font-size: 13px; }
+.muted { color: var(--muted); }
+.fine-print { font-size: 12.5px; }
+.calc-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+button { font: inherit; cursor: pointer; border-radius: 9px; padding: 8px 13px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.secondary { background: var(--accent-soft); border-color: transparent; color: var(--ink); }
+button.ghost { background: transparent; }
+button:hover { filter: brightness(0.97); }
+.text-button { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; }
+.calc-page { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 18px; align-items: start; }
+@media (max-width: 860px) { .calc-page { grid-template-columns: 1fr; } }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.panel h3 { margin: 0 0 12px; font-size: 17px; }
+.panel h4 { margin: 14px 0 6px; font-size: 15px; }
+.form-grid { display: grid; gap: 12px; }
+.field { display: grid; gap: 4px; }
+.field > span { font-size: 13px; color: var(--muted); }
+input, select, textarea { font: inherit; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 100%; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.check-row { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.check-row input { width: auto; }
+.admin-table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table td, .admin-table th { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+.admin-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.admin-table tr.calc-strong td { font-weight: 700; background: var(--accent-soft); }
+.admin-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-bottom: 10px; }
+.calc-share { margin: 12px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.row { display: flex; gap: 24px; flex-wrap: wrap; }
+details.lc-sg { margin-top: 12px; }
+.super-gross { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
+.sg-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 8px 0 12px; background: var(--line); }
+.sg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sg-list li { display: flex; gap: 10px; }
+.sg-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; flex: none; }
+.sg-row { display: flex; justify-content: space-between; gap: 12px; }
+.sg-tiers { display: block; color: var(--muted); font-size: 12px; }
+.sg-total { border-top: 1px solid var(--line); padding-top: 8px; font-weight: 700; }
+@media print {
+  .calc-tabs, .calc-export, .calc-share, .app-foot { display: none !important; }
+  body { background: #fff; color: #000; }
+  .panel { border: 0; padding: 0; }
+  .calc-page { grid-template-columns: 1fr; }
+}
