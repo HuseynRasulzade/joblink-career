@@ -5,3 +5,10 @@ contextBridge.exposeInMainWorld("appStore", {
   save: (text) => ipcRenderer.invoke("store:save", text),
   info: () => ipcRenderer.invoke("store:info"),
 });
+contextBridge.exposeInMainWorld("appUpdate", {
+  info: () => ipcRenderer.invoke("update:info"),
+  check: () => ipcRenderer.invoke("update:check"),
+  install: () => ipcRenderer.invoke("update:install"),
+  fromFile: () => ipcRenderer.invoke("update:file"),
+  setUrl: (url) => ipcRenderer.invoke("update:setUrl", url),
+});

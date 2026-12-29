@@ -1,7 +1,7 @@
 {
   "name": "emek-haqqi-hesablayici",
   "productName": "Əmək haqqı hesablayıcısı",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "description": "Kadr (işçi reyestri, əmrlər, məzuniyyət qrafiki, tabel, sənədlər) və əmək haqqı hesablaması. Oflayn işləyir.",
   "main": "electron/main.cjs",
   "private": true,
@@ -11,8 +11,10 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "start": "npm run build && electron .",
-    "pack:mac": "npm run build && electron-packager . \"Emek haqqi hesablayicisi\" --platform=darwin --arch=arm64,x64 --out=release --overwrite --ignore=\"^/(src|tests|release|node_modules|index.html|vite.config.ts|tsconfig.json|package-lock.json|README.md)\"",
-    "pack:win": "npm run build && electron-packager . \"Emek haqqi hesablayicisi\" --platform=win32 --arch=x64 --out=release --overwrite --ignore=\"^/(src|tests|release|node_modules|index.html|vite.config.ts|tsconfig.json|package-lock.json|README.md)\""
+    "pack:mac": "npm run build && electron-packager . \"Emek haqqi hesablayicisi\" --platform=darwin --arch=arm64,x64 --out=release --overwrite --ignore=\"^/(src|tests|release|scripts|update|node_modules|index.html|vite.config.ts|tsconfig.json|package-lock.json|README.md)\"",
+    "pack:win": "npm run build && electron-packager . \"Emek haqqi hesablayicisi\" --platform=win32 --arch=x64 --out=release --overwrite --ignore=\"^/(src|tests|release|scripts|update|node_modules|index.html|vite.config.ts|tsconfig.json|package-lock.json|README.md)\"",
+    "update:build": "npm run build && node scripts/make-update.mjs",
+    "update:publish": "npm run update:build -- && mkdir -p ../../public/kadr-update && cp update/* ../../public/kadr-update/"
   },
   "dependencies": {
     "fflate": "^0.8.2",

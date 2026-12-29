@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { normalizeDb, type Db } from "./lib/model";
 import { Field, downloadBlob } from "./ui";
+import { UpdateSettings } from "./UpdateBar";
 
 export function Settings({ db, update, replace }: { db: Db; update: (fn: (d: Db) => Db) => void; replace: (d: Db) => void }) {
   const [where, setWhere] = useState<{ path: string; backups: string } | null>(null);
@@ -34,6 +35,7 @@ export function Settings({ db, update, replace }: { db: Db; update: (fn: (d: Db)
         <Field label="Şəhər (əmrin başlığı)"><input value={db.company.city} onChange={(e) => set("city", e.target.value)} /></Field>
         <Field label="Əmək haqqının ödəniş günü (növbəti ayın...)"><input type="number" min={1} max={31} value={db.company.payDay} onChange={(e) => set("payDay", Math.min(31, Math.max(1, Number(e.target.value) || 1)))} /></Field>
       </div>
+      <UpdateSettings />
       <h3>Məlumatın saxlanması</h3>
       <p>Bütün məlumat <b>yalnız bu kompüterdə</b> saxlanır və heç yerə göndərilmir.</p>
       {where && (

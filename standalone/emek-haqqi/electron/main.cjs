@@ -2,6 +2,7 @@
 const { app, BrowserWindow, Menu, shell, ipcMain } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
+const updater = require("./updater.cjs");
 
 // The data lives in one JSON file of the user's own folder; once a day a copy goes to backups/ (the last 14 are kept).
 const dataFile = () => path.join(app.getPath("userData"), "data.json");
@@ -34,6 +35,13 @@ ipcMain.handle("store:save", (_event, text) => {
   fs.renameSync(temp, dataFile());
   return true;
 });
+const mainWindow = () => BrowserWindow.getAllWindows()[0];
+const reloadContent = () => mainWindow()?.loadFile(path.join(updater.activeContent().dir, "index.html"));
+ipcMain.handle("update:info", () => ({ shell: app.getVersion(), content: updater.activeContent().version, url: updater.getUrl(), defaultUrl: updater.DEFAULT_URL }));
+ipcMain.handle("update:check", () => updater.check());
+ipcMain.handle("update:install", async () => { const r = await updater.install(); if (r.ok) setTimeout(reloadContent, 300); return r; });
+ipcMain.handle("update:file", async () => { const r = await updater.installFile(mainWindow()); if (r.ok) setTimeout(reloadContent, 300); return r; });
+ipcMain.handle("update:setUrl", (_e, url) => updater.setUrl(url));
 ipcMain.handle("store:info", () => ({ path: dataFile(), backups: backupDir() }));
 
 function createWindow() {
@@ -46,7 +54,7 @@ function createWindow() {
     backgroundColor: "#f4f6f5",
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, "preload.cjs") },
   });
-  win.loadFile(path.join(__dirname, "..", "dist", "index.html"));
+  win.loadFile(path.join(updater.activeContent().dir, "index.html"));
   // Links to the outside open in the browser; the window itself stays on the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url);

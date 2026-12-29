@@ -13,6 +13,7 @@ import { Documents } from "./Documents";
 import { StaffPlan } from "./StaffPlan";
 import { Shifts } from "./Shifts";
 import { Home } from "./Home";
+import { UpdateBar } from "./UpdateBar";
 import type { OrderKind } from "./lib/orders";
 
 const TABS = [
@@ -63,6 +64,7 @@ export default function App() {
         <h1>Kadr və əmək haqqı</h1>
         <p>İşçi reyestri, kadr əmrləri, məzuniyyət qrafiki, tabel, sənədlər və maaş hesablaması. Məlumat yalnız bu kompüterdə saxlanır.</p>
       </header>
+      <UpdateBar />
       <main className="app-main">
         {error && (
           <p className="warn">

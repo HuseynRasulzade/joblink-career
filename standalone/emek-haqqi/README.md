@@ -1,5 +1,9 @@
 # Kadr və əmək haqqı
 
+**Yenilənmə (bir dəfə qurulur, sonra kiçik fayl):** proqram açılanda `https://jobmatch.az/kadr-update/latest.json` ünvanına baxır; yeni versiya varsa üstdə «İndi yenilə» çıxır (məlumata toxunulmur).
+Yeni versiya hazırlamaq: `package.json`-da `version`-u artırın → `npm run update:publish "nə dəyişdi"` → `public/kadr-update/` fayllarını commit edib JobMatch release ilə serverə yükləyin.
+Quraşdırılmış proqram (Electron qabığı) dəyişmədikcə yenidən quraşdırmaq lazım deyil. Server olmayanda: «Ayarlar → Yenilik faylını seç…».
+
 **Bölmələr:** İşçilər (kart: FİN, vəsiqə, vəzifə, departament/şöbə, müqavilə, maaş, IBAN) · Kadr əmrləri (34 növ, reyestr, çap, «Tətbiq et» kartı və davamiyyəti dəyişir) ·
 Məzuniyyət qrafiki (departament yüklənməsi və xəbərdarlıqlar) · Tabel · Növbə cədvəli (növbə növləri, təkrarlanan qrafik, istirahət/ardıcıllıq/minimum say yoxlamaları) · Ştat planı (plan/dolu/boş, maaş vilkəsi, büdcə) · Sənədlər (əmək müqaviləsi, əlavə, arayış, maddi məsuliyyət, məxfilik) · Struktur ·
 Aylıq maaş (haqq-hesab vərəqəsi, Excel, bank reyestri) · 13 hesablayıcı · Ayarlar (şirkət, ehtiyat nüsxə).
